@@ -20,6 +20,10 @@
  * GET  <exec>?action=photo&key=K&id=FILE             -> {ok:true, mime, data(base64)}  full photo
  * POST body (text/plain JSON) {action:"upload", key, path:["Driveway","John Smith - 123 Green Ave"], name, mime, data(base64), area, taken}
  *                                                     -> {ok:true, fileId, folderId, size, existed}
+ * POST body {action:"replace", key, id, mime, data(base64)}
+ *                                                     -> {ok:true, fileId, size}   (v1.2) replaces the CONTENTS of that
+ *                                                       photo file in place (used by Rotate). Same file, same id, same name;
+ *                                                       nothing is trashed or deleted. Only files inside Artistry Cam.
  * POST body {action:"trash", key, folderId}           -> {ok:true}   moves the photo folder to Drive TRASH (30 days);
  *                                                       a parent left empty (below Artistry Cam) is trashed too
  *
@@ -56,6 +60,7 @@ function route_(action, p) {
   if (action === 'photo') return blobOut_(p.id, false);
   if (action === 'upload') return upload_(p);
   if (action === 'trash') return trash_(p.folderId);
+  if (action === 'replace') return replace_(p);
   return { ok: false, error: 'unknown_action' };
 }
 
@@ -160,6 +165,28 @@ function upload_(p) {
     var file = folder.createFile(blob);
     if (p.area) file.setDescription(String(p.area).slice(0, 60));
     return { ok: true, fileId: file.getId(), folderId: folder.getId(), size: file.getSize(), existed: false };
+  } finally { lock.releaseLock(); }
+}
+
+/** Rotate (v1.2): overwrite one photo's contents in place, keeping its id and name. Never trashes or deletes. */
+function replace_(p) {
+  if (!p.id || !p.data) return { ok: false, error: 'missing_fields' };
+  var file = DriveApp.getFileById(String(p.id));
+  if (!isCamFile_(file) || file.isTrashed()) return { ok: false, error: 'not_found' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var bytes = Utilities.base64Decode(String(p.data));
+    // Overwrite the contents in place through the Drive API (same file id, same name, nothing trashed).
+    var resp = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(file.getId()) + '?uploadType=media&supportsAllDrives=true', {
+      method: 'patch',
+      contentType: String(p.mime || 'image/jpeg'),
+      payload: bytes,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+      muteHttpExceptions: true
+    });
+    if (resp.getResponseCode() !== 200) return { ok: false, error: 'replace_failed_' + resp.getResponseCode() };
+    return { ok: true, fileId: file.getId(), size: bytes.length };
   } finally { lock.releaseLock(); }
 }
 

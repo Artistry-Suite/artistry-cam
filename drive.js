@@ -81,7 +81,13 @@
       list: function (folderId) { return get("list", { folderId: folderId }).then(function (j) { return j.files || []; }); },
       thumb: function (id) { return get("thumb", { id: id }).then(blobOf); },
       photo: function (id) { return get("photo", { id: id }, 60000).then(blobOf); },
-      trash: function (folderId) { return post({ action: "trash", folderId: folderId }, 45000); }
+      trash: function (folderId) { return post({ action: "trash", folderId: folderId }, 45000); },
+      // v1.2: replace a photo's contents in place (Rotate). Needs the Artistry Cam script v1.2 or newer.
+      replace: function (id, blob) {
+        return blob.arrayBuffer().then(function (buf) {
+          return post({ action: "replace", id: id, mime: blob.type || "image/jpeg", data: b64FromBuffer(buf) });
+        }).then(function (j) { return { fileId: j.fileId || id, size: j.size }; });
+      }
     };
   }
   var api = { AREAS: AREAS, drivePath: drivePath, parsePath: parsePath, createDrive: createDrive, b64FromBuffer: b64FromBuffer, bufferFromB64: bufferFromB64 };

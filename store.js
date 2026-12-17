@@ -104,8 +104,18 @@
         return Promise.all(l.filter(function (x) { return x.projectId === projectId; }).map(function (x) { return adapter.del(x.id); }));
       }).then(changed);
     }
+    /* Replace the picture of a photo still waiting to upload (Rotate). Waits for a running upload first.
+       Resolves the updated item, or null when the photo is no longer in the queue (it uploaded meanwhile). */
+    function replaceBlob(id, blob, extra) {
+      return idle().then(function () { return adapter.get(id); }).then(function (it) {
+        if (!it) return null;
+        it.blob = blob; it.size = blob.size;
+        if (extra) Object.keys(extra).forEach(function (k) { it[k] = extra[k]; });
+        return adapter.put(it).then(function () { changed(); return it; });
+      });
+    }
     function drop(id) { return idle().then(function () { return adapter.del(id); }).then(changed); }
-    return { add: add, list: list, count: count, flush: flush, idle: idle, removeProject: removeProject, get: adapter.get, drop: drop };
+    return { add: add, list: list, count: count, flush: flush, idle: idle, removeProject: removeProject, get: adapter.get, drop: drop, replaceBlob: replaceBlob };
   }
 
   /* ---------- naming (same rule as Artistry Estimates fileBase) ---------- */

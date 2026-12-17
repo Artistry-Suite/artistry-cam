@@ -686,8 +686,17 @@ body.cam-open { overflow: hidden; }
 .cam-side.gold { border-color: var(--gold); color: var(--gold); }
 .cam-shutter { width: 78px; height: 78px; border-radius: 50%; border: 5px solid var(--gold); background: #fff; box-shadow: 0 0 0 4px #000 inset; }
 .cam-shutter:active { transform: scale(.92); background: #e8ece9; }
-.viewer { position: fixed; inset: 0; z-index: 450; background: rgba(0,0,0,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
-.viewer img { max-width: 100%; max-height: 85vh; object-fit: contain; }
+/* full-screen photo viewer (v1.2): pinch zoom, pan, double-tap, swipe, rotate */
+.viewer { position: fixed; inset: 0; z-index: 450; background: #000; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.viewer-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.viewer img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center center; will-change: transform; -webkit-user-drag: none; pointer-events: none; }
+.viewer img.anim { transition: transform .2s ease; }
+.viewer-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 18px; background: linear-gradient(rgba(0,0,0,.65), rgba(0,0,0,0)); }
+.vw-btn { min-width: 46px; height: 46px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; font-weight: 700; font-size: 15px; }
+.vw-btn svg { width: 22px; height: 22px; }
+.vw-btn[disabled] { opacity: .5; }
+.vw-count { color: #fff; font-weight: 700; font-size: 14px; }
+#viewer-name { position: absolute; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); margin: 0; pointer-events: none; }
 .viewer p { color: #9aa8a0; font-size: 12px; text-align: center; word-break: break-all; }
 #area-filter { margin-bottom: 4px; }
 

@@ -170,7 +170,15 @@
     </div>
   </div>
 
-  <div id="viewer" class="viewer hidden"><img id="viewer-img" alt=""><p id="viewer-name"></p></div>
+  <div id="viewer" class="viewer hidden" role="dialog" aria-modal="true">
+    <div class="viewer-stage" id="viewer-stage"><img id="viewer-img" alt="" draggable="false"></div>
+    <div class="viewer-top">
+      <button type="button" class="vw-btn" id="viewer-close" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg></button>
+      <span class="vw-count" id="viewer-count"></span>
+      <button type="button" class="vw-btn vw-text" id="viewer-rotate" data-sound="none"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.55 5.55 11 1v3.07A8 8 0 0 0 4 12a8 8 0 0 0 1.76 5.03l1.46-1.46A6 6 0 0 1 6 12a6 6 0 0 1 5-5.91V9.5zM19.93 11h-2.02A6 6 0 0 1 12 18a6 6 0 0 1-3.57-1.17l-1.42 1.42A8 8 0 0 0 12 20a8 8 0 0 0 7.93-7z"/><path fill="currentColor" d="M7 11h9v9H7z" opacity=".35"/></svg><span data-i18n="rotate">Rotate</span></button>
+    </div>
+    <p id="viewer-name"></p>
+  </div>
 
   <div id="start">
     <button type="button" class="icon-btn" id="hub-btn" data-i18n-aria="hub" aria-label="Hub" data-i18n-aria-fb="Hub">
