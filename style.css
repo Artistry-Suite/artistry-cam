@@ -710,3 +710,43 @@ body.cam-open { overflow: hidden; }
 #viewer-note.show { opacity: 1; }
 #viewer-note.warn { border-color: var(--danger); }
 .viewer-busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); z-index: 2; }
+
+/* ---------- v1.5: review before upload ---------- */
+#confirm { z-index: 600; }
+.review-bar { margin: 12px 0 4px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--gold); background: rgba(232,195,122,.10); }
+.review-bar .review-text { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--gold); text-align: center; }
+.review-save { width: 100%; font-size: 18px; padding: 14px; }
+.cam-grid .ph-q.unsaved { background: transparent; color: var(--gold); border: 1.5px solid var(--gold); font-size: 10px; padding: 1px 5px; letter-spacing: .02em; }
+body.light .cam-grid .ph-q.unsaved { color: #7a5410; border-color: #9a6b12; background: rgba(255,255,255,.85); }
+.vw-actions { display: flex; gap: 8px; align-items: center; }
+.viewer-bottom-actions { position: absolute; left: 12px; right: 12px; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 10px; z-index: 3; pointer-events: none; }
+.viewer-bottom-actions .vw-btn { pointer-events: auto; background: rgba(0,0,0,.55); }
+.vw-danger { border-color: var(--danger); color: #ffb4b4; }
+#viewer-note { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- v1.5: markup editor ---------- */
+.markup { position: fixed; inset: 0; z-index: 470; background: #000; display: flex; flex-direction: column; touch-action: none; -webkit-user-select: none; user-select: none; color: #fff; }
+.markup.hidden { display: none; }
+.mk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px; background: #0b0f0c; }
+.mk-top .vw-btn { min-width: 40px; height: 42px; font-size: 14px; padding: 0 12px; }
+.mk-done { background: var(--accent) !important; border-color: var(--accent-2) !important; }
+.mk-stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+#mk-canvas { display: block; touch-action: none; transform-origin: center center; }
+.mk-tools { background: #0b0f0c; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.mk-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.mk-tool { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.35); background: rgba(255,255,255,.10); color: #fff; font-weight: 700; font-size: 14px; }
+.mk-tool.on { background: var(--accent); border-color: var(--gold); }
+.mk-colors { display: flex; gap: 8px; }
+.mk-color { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); padding: 0; }
+.mk-color.on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
+.mk-widths { display: flex; gap: 6px; margin-left: 6px; }
+.mk-width { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.mk-width i { display: block; border-radius: 50%; background: #fff; }
+.mk-width.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.mk-hint { margin: 0; font-size: 12px; color: #9aa8a0; text-align: center; }
+.mk-text-entry { position: absolute; left: 10px; right: 10px; top: calc(64px + env(safe-area-inset-top, 0px)); display: flex; gap: 8px; z-index: 4; background: rgba(11,15,12,.92); padding: 8px; border-radius: 12px; }
+.mk-text-entry.hidden { display: none; }
+.mk-text-entry .field { flex: 1; margin: 0; }
+.mk-text-entry .small { width: auto; padding: 0 16px; }
+#mk-note { position: absolute; left: 16px; right: 16px; width: fit-content; margin: 0 auto; bottom: 190px; padding: 10px 16px; border-radius: 12px; background: #1f2a22; color: #fff; border: 1px solid var(--danger); font-size: 15px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 5; }
+#mk-note.show { opacity: 1; }

@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.4 (preview)";
+  var APP_VERSION = "v1.5 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -28,12 +28,58 @@
   var UI = {
     en: {
       home: "Home", hub: "Hub", muteAria: "Mute sounds", unmuteAria: "Turn sounds on",
+      unsavedN: "{n} unsaved",
+      unsavedTag: "UNSAVED",
+      unsavedTitle: "Unsaved: review it, then tap Save & upload",
+      reviewN: "Review ({n})",
+      reviewToast: "{n} new photos ready to review. They upload when you tap Save & upload.",
+      saveUploadN: "Save & upload ({n})",
+      reviewHint: "{n} unsaved. Rotate, zoom or mark up, then tap Save & upload.",
+      savedUploading: "Saved · uploading {n}…",
+      savedOffline: "Saved · {n} will upload when you are online",
+      savedNoDrive: "Saved · {n} waiting: connect Google Drive in Settings to upload",
+      rotatedLocal: "Rotated",
+      leaveUnsaved: "You have {n} unsaved photos in this project. They stay on this phone, but they are not in Google Drive until you tap Save & upload. Leave anyway?",
+      leave: "Leave",
+      markup: "Mark up",
+      revertMarkup: "Revert markup",
+      deletePhoto: "Delete photo",
+      undo: "Undo",
+      clear: "Clear",
+      done: "Done",
+      add: "Add",
+      discard: "Discard",
+      toolPen: "Pen",
+      toolArrow: "Arrow",
+      toolText: "Text",
+      textPh: "Type a label",
+      thin: "Thin",
+      medium: "Medium",
+      thick: "Thick",
+      color_red: "Red",
+      color_yellow: "Yellow",
+      color_white: "White",
+      color_black: "Black",
+      color_gold: "Gold",
+      color_green: "Green",
+      markupHint: "One finger draws. Two fingers zoom and move the photo.",
+      discardMarkup: "Discard this markup?",
+      markupSavedLocal: "Markup saved on this phone",
+      markupSavedDrive: "Markup saved to Google Drive",
+      markupFail: "Could not save the markup: {err}",
+      markupOffline: "Connect to the internet to mark up a photo that is already in Google Drive",
+      confirmRevert: "Remove the markup and go back to the photo as it was?",
+      revert: "Revert",
+      reverted: "Markup removed",
+      confirmDeletePhoto: "Delete this unsaved photo from this project? It was never uploaded to Google Drive.",
+      photoDeleted: "Photo deleted",
+      camHintNew: "Tap the shutter once per photo, 10 to 15 is plenty. Photos never go to your phone's gallery. They stay in the app so you can review, rotate and mark them up, and upload to Google Drive only when you tap Save & upload.",
       newPhotos: "New Photos", projects: "Projects", settings: "Settings",
       client: "Client", pickClient: "Pick client from list", pickSearchPh: "Search by name or street", close: "Close",
       clientName: "Client Name", clientPh: "e.g. John Smith", street: "Street", streetPh: "e.g. 123 Green Ave",
       streetHint: "Number and street only. Each job gets its own Drive folder: Client - Street - Area - date.",
       area: "Area", openCamera: "Open Camera",
-      camHint: "Tap the shutter once per photo, 10 to 15 is plenty. Photos never go to your phone's gallery; they upload to Google Drive and the phone copy is removed once Drive has it.",
+      camHint: "Tap the shutter once per photo, 10 to 15 is plenty. Photos never go to your phone's gallery. They stay in the app so you can review, rotate and mark them up, and upload to Google Drive only when you tap Save & upload.",
       morePhotos: "Take More Photos", exportTitle: "Export", format: "Format", exportBtn: "Create & Share", share: "Share", download: "Download",
       saveTitle: "Save", saveProject: "Save Project", deleteProject: "Delete Project",
       deleteHint: "Moves the project's Drive folder to Google Drive's Trash (kept 30 days), then removes it here.",
@@ -82,12 +128,58 @@
     },
     es: {
       home: "Inicio", hub: "Central", muteAria: "Silenciar sonidos", unmuteAria: "Activar sonidos",
+      unsavedN: "{n} sin guardar",
+      unsavedTag: "SIN GUARDAR",
+      unsavedTitle: "Sin guardar: revísela y luego toque Guardar y subir",
+      reviewN: "Revisar ({n})",
+      reviewToast: "{n} fotos nuevas listas para revisar. Se suben cuando toque Guardar y subir.",
+      saveUploadN: "Guardar y subir ({n})",
+      reviewHint: "{n} sin guardar. Gire, acerque o marque, y luego toque Guardar y subir.",
+      savedUploading: "Guardado · subiendo {n}…",
+      savedOffline: "Guardado · {n} se subirán cuando haya conexión",
+      savedNoDrive: "Guardado · {n} en espera: conecte Google Drive en Ajustes para subirlas",
+      rotatedLocal: "Girada",
+      leaveUnsaved: "Tiene {n} fotos sin guardar en este proyecto. Se quedan en este teléfono, pero no están en Google Drive hasta que toque Guardar y subir. ¿Salir de todos modos?",
+      leave: "Salir",
+      markup: "Marcar",
+      revertMarkup: "Quitar marcas",
+      deletePhoto: "Borrar foto",
+      undo: "Deshacer",
+      clear: "Borrar todo",
+      done: "Listo",
+      add: "Agregar",
+      discard: "Descartar",
+      toolPen: "Lápiz",
+      toolArrow: "Flecha",
+      toolText: "Texto",
+      textPh: "Escriba una etiqueta",
+      thin: "Fino",
+      medium: "Medio",
+      thick: "Grueso",
+      color_red: "Rojo",
+      color_yellow: "Amarillo",
+      color_white: "Blanco",
+      color_black: "Negro",
+      color_gold: "Dorado",
+      color_green: "Verde",
+      markupHint: "Un dedo dibuja. Dos dedos acercan y mueven la foto.",
+      discardMarkup: "¿Descartar estas marcas?",
+      markupSavedLocal: "Marcas guardadas en este teléfono",
+      markupSavedDrive: "Marcas guardadas en Google Drive",
+      markupFail: "No se pudieron guardar las marcas: {err}",
+      markupOffline: "Conéctese a internet para marcar una foto que ya está en Google Drive",
+      confirmRevert: "¿Quitar las marcas y volver a la foto como estaba?",
+      revert: "Quitar",
+      reverted: "Marcas quitadas",
+      confirmDeletePhoto: "¿Borrar esta foto sin guardar de este proyecto? Nunca se subió a Google Drive.",
+      photoDeleted: "Foto borrada",
+      camHintNew: "Toque el obturador una vez por foto; 10 a 15 es suficiente. Las fotos nunca van a la galería del teléfono. Se quedan en la app para revisarlas, girarlas y marcarlas, y se suben a Google Drive solo cuando toca Guardar y subir.",
       newPhotos: "Nuevas Fotos", projects: "Proyectos", settings: "Ajustes",
       client: "Cliente", pickClient: "Elegir cliente de la lista", pickSearchPh: "Buscar por nombre o calle", close: "Cerrar",
       clientName: "Nombre del Cliente", clientPh: "ej. John Smith", street: "Calle", streetPh: "ej. 123 Green Ave",
       streetHint: "Solo número y calle. Cada trabajo tiene su propia carpeta en Drive: Cliente - Calle - Área - fecha.",
       area: "Área", openCamera: "Abrir Cámara",
-      camHint: "Toque el obturador una vez por foto; 10 a 15 es suficiente. Las fotos nunca van a la galería del teléfono; se suben a Google Drive y la copia del teléfono se borra cuando Drive la tiene.",
+      camHint: "Toque el obturador una vez por foto; 10 a 15 es suficiente. Las fotos nunca van a la galería del teléfono. Se quedan en la app para revisarlas, girarlas y marcarlas, y se suben a Google Drive solo cuando toca Guardar y subir.",
       morePhotos: "Tomar Más Fotos", exportTitle: "Exportar", format: "Formato", exportBtn: "Crear y Compartir", share: "Compartir", download: "Descargar",
       saveTitle: "Guardar", saveProject: "Guardar Proyecto", deleteProject: "Borrar Proyecto",
       deleteHint: "Mueve la carpeta del proyecto a la Papelera de Google Drive (se guarda 30 días) y luego lo quita de aquí.",
@@ -209,6 +301,10 @@
   function loadProjects() { var l = readJson(PROJECTS_KEY, []); return Array.isArray(l) ? l : []; }
   var projects = loadProjects();
   function saveProjects() { var ok = writeJson(PROJECTS_KEY, projects); if (!ok) toast(t("saveFail"), true); return ok; }
+  function photoRec(id) {
+    for (var i = 0; i < projects.length; i++) { var f = projects[i].photos.filter(function (x) { return x.id === id; })[0]; if (f) return f; }
+    return null;
+  }
   function findProject(id) { return projects.filter(function (p) { return p.id === id; })[0] || null; }
   /* Every job is its own project: "<Client> - <Street> - <Area> - <YYYY-MM-DD>" (+ " (2)" if that name is taken). */
   function knownFolderNames() {
@@ -255,6 +351,8 @@
     ready: function () { return drive.ready() && !paused; },
     upload: drive.upload
   }, {
+    // v1.5: a held (unsaved) photo uploads only after its project's "Save & upload" (released = saved on the phone).
+    canUpload: function (it) { var ph = photoRec(it.id); return !!(ph && ph.released); },
     onUploaded: function (it, res) {
       var p = findProject(it.projectId);
       if (!p) return true; // project was deleted meanwhile: nothing left to remember
@@ -263,6 +361,7 @@
         p.photos.filter(function (x) { return !x.driveId && x.name === it.name; })[0];
       if (!ph) { ph = { id: it.id, name: it.name, size: it.size, w: it.w, h: it.h, taken: it.taken, driveId: "" }; p.photos.push(ph); }
       ph.driveId = res.fileId; ph.size = res.size || ph.size;
+      origAdapter.del(it.id).catch(function () {});
       if (!saveProjects()) { ph.driveId = ""; return false; } // keep the phone copy; retried later (Drive skips the duplicate)
       // drop a duplicate entry that the Drive list may have added earlier for this same file
       var before = p.photos.length;
@@ -282,15 +381,31 @@
       return { queued: l.length, lost: out };
     });
   }
+  var unsavedN = 0, unsavedBy = {};
+  /* v1.5: a queued photo is "unsaved" while it is held for review; once Save & upload released it, it is "waiting to upload". */
+  function isUnsavedItem(it) { return !!it.hold && !itemReleasedRec(it); }
+  function itemReleasedRec(it) { var ph = photoRec(it.id); return !!(ph && ph.released); }
+  function splitQueue(l) {
+    var uns = l.filter(isUnsavedItem), wait = l.filter(function (x) { return !isUnsavedItem(x); });
+    return { unsaved: uns, waiting: wait };
+  }
   function refreshBadge() {
     return lostPhotos().then(function (c) {
-      var n = c.queued + c.lost.length;
-      lostIds = {}; c.lost.forEach(function (x) { lostIds[x.ph.id] = 1; });
-      waiting = n;
-      var txt = n ? (t("waitingUpload", { n: n }) + (drive.ready() ? "" : " · " + t("driveNotConnected"))) : "";
-      ["up-badge", "start-badge"].forEach(function (id) { var el = $(id); el.textContent = txt; el.classList.toggle("hidden", !n); });
-      if (curProject && !$("view-project").classList.contains("hidden")) renderProjectMeta();
-      if (!$("view-settings").classList.contains("hidden")) renderStorage();
+      return queue.list().then(function (l) {
+        var sp = splitQueue(l);
+        lostIds = {}; c.lost.forEach(function (x) { lostIds[x.ph.id] = 1; });
+        unsavedBy = {}; sp.unsaved.forEach(function (x) { unsavedBy[x.id] = 1; });
+        unsavedN = sp.unsaved.length;
+        var n = sp.waiting.length + c.lost.length;
+        waiting = n;
+        var parts = [];
+        if (unsavedN) parts.push(t("unsavedN", { n: unsavedN }));
+        if (n) parts.push(t("waitingUpload", { n: n }) + (drive.ready() ? "" : " · " + t("driveNotConnected")));
+        var txt = parts.join(" · ");
+        ["up-badge", "start-badge"].forEach(function (id) { var el = $(id); el.textContent = txt; el.classList.toggle("hidden", !txt); el.classList.toggle("has-unsaved", !!unsavedN); });
+        if (curProject && !$("view-project").classList.contains("hidden")) { renderProjectMeta(); renderReviewBar(); drawUnsavedMarks(); }
+        if (!$("view-settings").classList.contains("hidden")) renderStorage();
+      });
     });
   }
   var flushTimer = null;
@@ -323,8 +438,22 @@
     window.scrollTo(0, 0);
   }
   function goStart() { stopCamera(); $("start").classList.remove("fade-out"); document.body.classList.add("on-start"); }
-  $("home-btn").addEventListener("click", goStart);
-  $("hub-btn").addEventListener("click", function () { location.href = "https://artistry-suite.github.io/"; });
+  /* v1.5: leaving a project that has unsaved photos asks first. They stay on the phone either way. */
+  function guardUnsaved(leave) {
+    var p = curProject;
+    var onProject = p && !$("view-project").classList.contains("hidden");
+    if (!onProject || p.remote) { leave(); return; }
+    unsavedOf(p).then(function (l) {
+      if (!l.length) { leave(); return; }
+      confirmBox(t("leaveUnsaved", { n: l.length }), t("leave")).then(function (ok) { if (ok) leave(); });
+    }, function () { leave(); });
+  }
+  $("home-btn").addEventListener("click", function () { guardUnsaved(goStart); });
+  $("hub-btn").addEventListener("click", function () { guardUnsaved(function () { location.href = "https://artistry-suite.github.io/"; }); });
+  window.addEventListener("beforeunload", function (e) {
+    if (!unsavedN) return;
+    e.preventDefault(); e.returnValue = "";
+  });
   $("go-new").addEventListener("click", function () { renderNew(); show("view-new"); loadDriveProjects(); });
   $("go-projects").addEventListener("click", function () { renderProjects(); show("view-projects"); });
   $("go-settings").addEventListener("click", function () { renderSettings(); show("view-settings"); });
@@ -444,7 +573,7 @@
   function renderCamCount() {
     var total = curProject ? curProject.photos.length : 0;
     $("cam-count").textContent = photosText(sessionShots) + (total > sessionShots ? " " + t("nInProject", { n: total }) : "");
-    $("cam-done").textContent = sessionShots ? t("saveN", { n: sessionShots }) : t("close");
+    $("cam-done").textContent = sessionShots ? t("reviewN", { n: sessionShots }) : t("close");
   }
   function nextName(p) {
     var d = new Date(), st = S.stamp(d);
@@ -464,9 +593,10 @@
     shotChain = shotChain.then(function () {
       return new Promise(function (res) { c.toBlob(res, "image/jpeg", JPEG_Q); }).then(function (blob) {
         if (!blob) throw new Error("no-blob");
-        var item = { id: "ph-" + uid(), projectId: p.id, path: p.path, folder: p.folder, area: p.area, name: nm.name, mime: "image/jpeg", blob: blob, size: blob.size, w: sz.w, h: sz.h, taken: nm.date.toISOString() };
+        var item = { id: "ph-" + uid(), projectId: p.id, path: p.path, folder: p.folder, area: p.area, name: nm.name, mime: "image/jpeg", blob: blob, size: blob.size, w: sz.w, h: sz.h, taken: nm.date.toISOString(), hold: true };
         return queue.add(item).then(function () {
           p.photos.push({ id: item.id, name: item.name, size: item.size, w: sz.w, h: sz.h, taken: item.taken, driveId: "" });
+          refreshBadge();
           p.updated = item.taken; saveProjects();
           var url = URL.createObjectURL(blob); stripUrls.push(url);
           var im = document.createElement("img"); im.src = url; im.alt = "";
@@ -479,8 +609,8 @@
   $("cam-done").addEventListener("click", function () {
     var n = sessionShots;
     shotChain.then(function () {
-      if (n) { saveProject(curProject, true); }
       closeCamera(true);
+      if (n) { refreshBadge(); toast(t("reviewToast", { n: n })); }
     });
   });
   $("cam-cancel").addEventListener("click", function () { shotChain.then(function () { closeCamera(true); }); });
@@ -496,16 +626,51 @@
   }
   $("save-btn").addEventListener("click", function () { if (curProject && !curProject.remote) saveProject(curProject); });
 
+  /* v1.5 review: unsaved photos of a project, and "Save & upload (N)". */
+  function unsavedOf(p) {
+    return queue.list().then(function (l) { return splitQueue(l).unsaved.filter(function (x) { return x.projectId === p.id; }); });
+  }
+  function renderReviewBar() {
+    var p = curProject, bar = $("review-bar"); if (!bar) return;
+    if (!p || p.remote) { bar.classList.add("hidden"); return; }
+    unsavedOf(p).then(function (l) {
+      if (curProject !== p) return;
+      bar.classList.toggle("hidden", !l.length);
+      $("review-save").textContent = t("saveUploadN", { n: l.length });
+      $("review-text").textContent = t("reviewHint", { n: l.length });
+    });
+  }
+  function saveAndUpload(p) {
+    return unsavedOf(p).then(function (l) {
+      if (!l.length) return;
+      // Mark released on the project first (persisted), so a restart keeps uploading them.
+      l.forEach(function (it) { var ph = p.photos.filter(function (x) { return x.id === it.id; })[0]; if (ph) ph.released = true; });
+      p.savedAt = new Date().toISOString();
+      if (!saveProjects()) { l.forEach(function (it) { var ph = p.photos.filter(function (x) { return x.id === it.id; })[0]; if (ph) delete ph.released; }); return; }
+      playSound("coin");
+      // The unmarked originals are no longer needed once the photos are saved.
+      l.forEach(function (it) { origAdapter.del(it.id).catch(function () {}); });
+      if (!drive.ready()) toast(t("savedNoDrive", { n: l.length }), true);
+      else if (!navigator.onLine) toast(t("savedOffline", { n: l.length }));
+      else toast(t("savedUploading", { n: l.length }));
+      refreshBadge(); renderReviewBar(); drawGrid();
+      scheduleFlush(0);
+    });
+  }
+  $("review-save").addEventListener("click", function () { if (curProject && !curProject.remote) saveAndUpload(curProject); });
+
   /* ---------------- project view ---------------- */
   var thumbCache = {};
   function renderProjectMeta() {
     var p = curProject; if (!p) return;
     queue.list().then(function (l) {
       var inQueue = {}; l.forEach(function (x) { inQueue[x.id] = 1; });
-      var w = l.filter(function (x) { return x.projectId === p.id; }).length;
+      var sp = splitQueue(l);
+      var w = sp.waiting.filter(function (x) { return x.projectId === p.id; }).length;
+      var uns = sp.unsaved.filter(function (x) { return x.projectId === p.id; }).length;
       var lost = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && !inQueue[x.id] && String(x.id).indexOf("d-") !== 0; }).length;
       var n = p.remote ? p.count : p.photos.length, bytes = p.remote ? p.bytes : projectBytes(p);
-      $("proj-meta").textContent = photosText(n) + " · " + S.fmtBytes(bytes) + (w ? " · " + t("waitingUpload", { n: w }) : "") + (lost ? " · " + t("lostN", { n: lost }) : "") + (p.savedAt || p.remote ? "" : " · " + t("notSaved"));
+      $("proj-meta").textContent = photosText(n) + " · " + S.fmtBytes(bytes) + (uns ? " · " + t("unsavedN", { n: uns }) : "") + (w ? " · " + t("waitingUpload", { n: w }) : "") + (lost ? " · " + t("lostN", { n: lost }) : "") + (p.savedAt || p.remote || uns ? "" : " · " + t("notSaved"));
     });
   }
   /* Phone copy of a photo that is not marked as uploaded. If the phone copy is gone, look the photo up in its
@@ -530,15 +695,16 @@
      Shown instead of the Drive copy until Drive returns a picture with the same orientation, so a rotation
      is visible right away even if Drive serves the old content for a while. */
   var rotAdapter = S.idbAdapter("ac-rot"), rotMem = {};
+  var origAdapter = S.idbAdapter("ac-orig"); // v1.5: unmarked copies of photos with markup, until Save
   function rotKey(ph) { return ph.driveId || ""; }
   function rotGet(ph) {
     var k = rotKey(ph); if (!k) return Promise.resolve(null);
     if (rotMem[k]) return Promise.resolve(rotMem[k]);
     return rotAdapter.get(k).then(function (r) { if (r && r.blob) { rotMem[k] = r; return r; } return null; }, function () { return null; });
   }
-  function rotPut(ph, blob, w, h) {
+  function rotPut(ph, blob, w, h, edited) {
     var k = rotKey(ph); if (!k) return Promise.resolve();
-    var r = { id: k, blob: blob, w: w, h: h, at: Date.now() }; rotMem[k] = r;
+    var r = { id: k, blob: blob, w: w, h: h, at: Date.now(), edited: !!edited }; rotMem[k] = r;
     return rotAdapter.put(r).catch(function () {});
   }
   function rotDrop(ph) { var k = rotKey(ph); delete rotMem[k]; return rotAdapter.del(k).catch(function () {}); }
@@ -550,6 +716,7 @@
     return rotGet(ph).then(function (r) {
       if (!r) return get(ph.driveId);
       return get(ph.driveId).then(function (b) {
+        if (r.edited) return sameBytes(b, r.blob).then(function (same) { if (same) { rotDrop(ph); return b; } return r.blob; });
         return blobDims(b).then(function (d) {
           var rotatedPortrait = r.h > r.w, drivePortrait = d.h > d.w;
           if (r.w === r.h || d.w === d.h || rotatedPortrait === drivePortrait) { rotDrop(ph); return b; } // Drive caught up
@@ -573,10 +740,11 @@
     $("proj-title").textContent = p.client || p.base || p.folder;
     $("proj-area").textContent = areaLabel(p.area) + (p.created ? " · " + t("started", { date: fmtDate(p.created) }) : "");
     $("proj-path").textContent = t("drivePathLabel", { path: (p.path || []).join(" / ") });
-    $("save-card").classList.toggle("hidden", !!p.remote);
+    /* v1.5: the old Save Project card is replaced by Save & upload in the review bar */
     $("more-btn").classList.toggle("hidden", !!p.remote);
     $("export-result").classList.add("hidden");
     renderProjectMeta();
+    renderReviewBar();
     renderExportSeg();
     drawGrid();
     if (p.folderId && drive.ready() && navigator.onLine) {
@@ -609,7 +777,7 @@
       p.photos.push({ id: "d-" + f.id, name: f.name, size: f.size, taken: f.created, driveId: f.id }); byId[f.id] = 1; changed++;
     });
     if (changed && !p.remote && !saveProjects()) return changed;
-    linked.forEach(function (id) { queue.get(id).then(function (it) { if (it) queue.drop(id); }).catch(function () {}); });
+    linked.forEach(function (id) { queue.get(id).then(function (it) { if (it && !(it.hold && !itemReleasedRec(it))) queue.drop(id); }).catch(function () {}); });
     return changed;
   }
   function drawGrid() {
@@ -617,7 +785,7 @@
     var list = p.photos.slice().sort(function (a, b) { return a.taken < b.taken ? -1 : 1; });
     if (!list.length) { grid.innerHTML = '<p class="empty">' + escapeHtml(t("noPhotos")) + '</p>'; return; }
     grid.innerHTML = list.map(function (ph, i) {
-      return '<button type="button" class="ph" data-ph="' + escapeHtml(ph.id) + '"><img alt=""><span class="ph-n">' + (i + 1) + "</span>" + (ph.driveId ? "" : '<span class="ph-q" title="' + escapeHtml(t("waitingTitle")) + '">⬆</span>') + "</button>";
+      return '<button type="button" class="ph" data-ph="' + escapeHtml(ph.id) + '"><img alt=""><span class="ph-n">' + (i + 1) + "</span>" + (ph.driveId ? "" : '<span class="ph-q' + (unsavedBy[ph.id] ? " unsaved" : "") + '" title="' + escapeHtml(t("waitingTitle")) + '">⬆</span>') + "</button>";
     }).join("");
     var i = 0, els = grid.querySelectorAll("[data-ph]");
     function nextThumb() {
@@ -641,6 +809,14 @@
       var ids = {}; c.lost.forEach(function (x) { lostIds[x.ph.id] = 1; ids[x.ph.id] = 1; });
       var need = grid.querySelectorAll(".ph-missing");
       for (var k = 0; k < need.length; k++) { var id = need[k].getAttribute("data-ph"); if (ids[id] && !need[k].querySelector(".ph-lost-b")) { if (curProject === p) drawGrid(); break; } }
+    });
+  }
+  function drawUnsavedMarks() {
+    var grid = $("proj-grid");
+    grid.querySelectorAll("[data-ph]").forEach(function (el) {
+      var q = el.querySelector(".ph-q"); if (!q) return;
+      var un = !!unsavedBy[el.getAttribute("data-ph")];
+      q.classList.toggle("unsaved", un); q.textContent = un ? t("unsavedTag") : "⬆"; q.title = t(un ? "unsavedTitle" : "waitingTitle");
     });
   }
   function removeLostPhoto(ph) {
@@ -699,6 +875,7 @@
     var my = ++vw.token;
     $("viewer-name").textContent = ph.name || "";
     $("viewer-count").textContent = (vw.idx + 1) + " / " + vw.list.length;
+    updateViewerTools();
     if (!keepScale) vwReset(false);
     photoBlob(ph).then(function (bl) {
       if (my !== vw.token) return;
@@ -796,13 +973,22 @@
   function forgetThumbs(ph) {
     [ph.id, ph.driveId].forEach(function (k) { if (k && thumbCache[k]) { URL.revokeObjectURL(thumbCache[k]); delete thumbCache[k]; } });
   }
-  function replaceOnDrive(ph, p, nb) {
+  function sameBytes(a, b) {
+    if (!a || !b || a.size !== b.size) return Promise.resolve(false);
+    return Promise.all([a.arrayBuffer(), b.arrayBuffer()]).then(function (x) {
+      var u = new Uint8Array(x[0]), v = new Uint8Array(x[1]);
+      for (var i = 0; i < u.length; i++) if (u[i] !== v[i]) return false;
+      return true;
+    });
+  }
+  function replaceOnDrive(ph, p, nb, edited) {
     if (!drive.ready() || !navigator.onLine) return Promise.reject(new Error("offline-drive"));
     return drive.replace(ph.driveId, nb).then(function (res) {
       ph.size = res.size || nb.size; if (!p.remote) saveProjects();
-      return blobDims(nb).then(function (d) { ph.w = d.w; ph.h = d.h; return rotPut(ph, nb, d.w, d.h); });
+      return blobDims(nb).then(function (d) { ph.w = d.w; ph.h = d.h; return rotPut(ph, nb, d.w, d.h, edited); });
     }).then(function () {
       // confirm by reading the photo back from Drive (best effort; the kept copy covers a stale read)
+      if (edited) return drive.photo(ph.driveId).then(function (b) { return sameBytes(b, nb); }).then(function (same) { if (same) return rotDrop(ph); }, function () {});
       return drive.photo(ph.driveId).then(blobDims).then(function (d) { if (d.w === ph.w && d.h === ph.h) return rotDrop(ph); }, function () {});
     }).then(function () { return "drive"; });
   }
@@ -818,8 +1004,8 @@
           return queue.replaceBlob(ph.id, nb, { w: ph.h, h: ph.w }).then(function (done) {
             if (!done && ph.driveId) return replaceOnDrive(ph, p, nb).then(function (w) { where = w; });
             if (!done) throw new Error("missing");
-            ph.size = nb.size; saveProjects(); where = "queue";
-            return blobDims(nb).then(function (d) { ph.w = d.w; ph.h = d.h; saveProjects(); });
+            ph.size = nb.size; saveProjects(); where = it.hold && !ph.released ? "local" : "queue";
+            return rotateOrig(ph.id).then(function () { return blobDims(nb); }).then(function (d) { ph.w = d.w; ph.h = d.h; saveProjects(); });
           });
         }
         if (!ph.driveId) throw new Error("missing");
@@ -829,7 +1015,8 @@
     }).then(function () {
       forgetThumbs(ph);
       $("viewer-busy").classList.add("hidden"); playSound("click");
-      vwNote(t(where === "queue" ? "rotatedQueued" : "rotated"));
+      vwNote(t(where === "local" ? "rotatedLocal" : where === "queue" ? "rotatedQueued" : "rotated"));
+      updateViewerTools();
       vwReset(false); vwShow(true);
       drawGrid(); renderProjectMeta();
     }).catch(function (e) {
@@ -844,6 +1031,14 @@
     });
   }
   $("viewer-rotate").addEventListener("click", rotateCurrent);
+  /* Unmarked original kept for "Revert markup": rotate it along with the photo so a revert keeps the orientation. */
+  function origGet(id) { return origAdapter.get(id).then(function (r) { return r && r.blob ? r : null; }, function () { return null; }); }
+  function rotateOrig(id) {
+    return origGet(id).then(function (r) {
+      if (!r) return;
+      return rotateBlob90(r.blob).then(function (b) { return blobDims(b).then(function (d) { return origAdapter.put({ id: id, blob: b, w: d.w, h: d.h }); }); });
+    }).catch(function () {});
+  }
   var vwNoteTimer = null;
   function vwNote(msg, warn) {
     var el = $("viewer-note"); if (!el) return;
@@ -956,9 +1151,10 @@
     if (!rows.length) { box.innerHTML = '<p class="empty">' + escapeHtml(t("noProjects")) + '</p>'; return; }
     box.innerHTML = rows.map(function (p) {
       var n = p.remote ? p.count : p.photos.length, bytes = p.remote ? p.bytes : projectBytes(p);
-      var local = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId; }).length;
+      var local = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && !unsavedBy[x.id]; }).length;
+      var uns = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && unsavedBy[x.id]; }).length;
       return '<button type="button" class="proj-row" data-proj="' + escapeHtml(p.id) + '"><span class="pr-name">' + escapeHtml(p.client || p.folder) + '</span><span class="pr-area">' + escapeHtml((p.area ? areaLabel(p.area) : "") + (p.created ? " · " + t("started", { date: fmtDate(p.created) }) : "")) + '</span><span class="pr-meta">' +
-        photosText(n) + " · " + S.fmtBytes(bytes) + (local ? " · " + t("nWaiting", { n: local }) : "") + (p.updated ? " · " + escapeHtml(fmtDate(p.updated)) : "") + "</span></button>";
+        photosText(n) + " · " + S.fmtBytes(bytes) + (uns ? " · " + t("unsavedN", { n: uns }) : "") + (local ? " · " + t("nWaiting", { n: local }) : "") + (p.updated ? " · " + escapeHtml(fmtDate(p.updated)) : "") + "</span></button>";
     }).join("");
     box._rows = rows;
   }
@@ -986,7 +1182,9 @@
   /* ---------------- settings ---------------- */
   function renderStorage() {
     var el = $("storage-info");
-    var parts = [t("waitingUpload", { n: waiting })];
+    var parts = [];
+    if (unsavedN) parts.push(t("unsavedN", { n: unsavedN }));
+    parts.push(t("waitingUpload", { n: waiting }));
     if (lastError && waiting) parts.push(t("lastTry", { err: lastError }));
     el.textContent = parts.join(" · ");
     var base = el.textContent;
@@ -1065,5 +1263,269 @@
   /* ---------------- start ---------------- */
   $("start-version").textContent = APP_VERSION;
   applyTheme(); applyLanguage(); updateMuteUi(); renderExportSeg(); askPersist(); refreshBadge(); scheduleFlush(1000);
+
+  /* ---------------- markup editor (v1.5) ---------------- */
+  var MK_COLORS = [["red", "#e53935"], ["yellow", "#ffeb3b"], ["white", "#ffffff"], ["black", "#111111"], ["gold", "#d4a843"], ["green", "#4f9a5b"]];
+  var MK_WIDTHS = [0.004, 0.008, 0.015]; // share of the photo's longest side
+  var mk = { ph: null, bmp: null, shapes: [], tool: "pen", color: "#e53935", width: 1, scale: 1, tx: 0, ty: 0, fit: 1, cur: null, textAt: null, saving: false, driveBase: null };
+  function mkCanvas() { return $("mk-canvas"); }
+  function mkRender() {
+    var c = mkCanvas(), g = c.getContext("2d");
+    if (!mk.bmp) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(mk.bmp, 0, 0, c.width, c.height);
+    mk.shapes.concat(mk.cur ? [mk.cur] : []).forEach(function (s) { mkDrawShape(g, s, c.width, c.height); });
+    c.style.transform = "translate(" + mk.tx + "px," + mk.ty + "px) scale(" + mk.scale + ")";
+  }
+  function mkDrawShape(g, s, W, H) {
+    var lw = Math.max(2, s.width * Math.max(W, H));
+    g.save();
+    g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = s.color; g.fillStyle = s.color; g.lineWidth = lw;
+    if (s.type === "pen") {
+      var p = s.pts;
+      if (p.length === 1) { g.beginPath(); g.arc(p[0].x, p[0].y, lw / 2, 0, Math.PI * 2); g.fill(); }
+      else { g.beginPath(); g.moveTo(p[0].x, p[0].y); for (var i = 1; i < p.length; i++) g.lineTo(p[i].x, p[i].y); g.stroke(); }
+    } else if (s.type === "arrow") {
+      var dx = s.x2 - s.x1, dy = s.y2 - s.y1, len = Math.hypot(dx, dy);
+      if (len > 1) {
+        var head = Math.max(lw * 3.2, Math.min(len * 0.4, lw * 6)), a = Math.atan2(dy, dx);
+        var bx = s.x2 - Math.cos(a) * head * 0.8, by = s.y2 - Math.sin(a) * head * 0.8;
+        g.beginPath(); g.moveTo(s.x1, s.y1); g.lineTo(bx, by); g.stroke();
+        g.beginPath(); g.moveTo(s.x2, s.y2);
+        g.lineTo(s.x2 - head * Math.cos(a - Math.PI / 7), s.y2 - head * Math.sin(a - Math.PI / 7));
+        g.lineTo(s.x2 - head * Math.cos(a + Math.PI / 7), s.y2 - head * Math.sin(a + Math.PI / 7));
+        g.closePath(); g.fill();
+      }
+    } else if (s.type === "text") {
+      var fs = Math.max(14, s.width * Math.max(W, H) * 5.2);
+      g.font = "700 " + fs + "px -apple-system, Roboto, sans-serif"; g.textBaseline = "top";
+      g.lineWidth = Math.max(2, fs / 7); g.strokeStyle = s.color === "#111111" ? "#ffffff" : "rgba(0,0,0,.75)";
+      g.strokeText(s.text, s.x, s.y); g.fillText(s.text, s.x, s.y);
+    }
+    g.restore();
+  }
+  function mkLayout() {
+    var c = mkCanvas(), st = $("mk-stage");
+    var k = Math.min(st.clientWidth / c.width, st.clientHeight / c.height) || 1;
+    mk.fit = k;
+    c.style.width = Math.round(c.width * k) + "px"; c.style.height = Math.round(c.height * k) + "px";
+  }
+  function mkPoint(e) {
+    var c = mkCanvas(), r = c.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * c.width, y: (e.clientY - r.top) / r.height * c.height };
+  }
+  function mkToolsUi() {
+    $("mk-colors").innerHTML = MK_COLORS.map(function (c) {
+      return '<button type="button" class="mk-color' + (c[1] === mk.color ? " on" : "") + '" data-color="' + c[1] + '" aria-label="' + escapeHtml(t("color_" + c[0])) + '" style="background:' + c[1] + '"></button>';
+    }).join("");
+    document.querySelectorAll("#mk-tool-row [data-tool]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tool") === mk.tool); });
+    document.querySelectorAll("#mk-widths [data-w]").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-w") === mk.width); });
+    $("mk-undo").disabled = !mk.shapes.length;
+  }
+  function mkNote(msg) { var el = $("mk-note"); el.textContent = msg; el.classList.add("show"); setTimeout(function () { el.classList.remove("show"); }, 8000); }
+  function openMarkup() {
+    var ph = vw.list[vw.idx]; if (!ph || vw.rotating) return;
+    mk.ph = ph; mk.shapes = []; mk.cur = null; mk.scale = 1; mk.tx = 0; mk.ty = 0; mk.textAt = null; mk.saving = false;
+    $("mk-text-entry").classList.add("hidden");
+    $("mk-busy").classList.remove("hidden");
+    $("markup").classList.remove("hidden");
+    photoBlob(ph).then(function (bl) { mk.baseBlob = bl; return createImageBitmap(bl, { imageOrientation: "none" }); }).then(function (bmp) {
+      if (mk.bmp && mk.bmp.close) mk.bmp.close();
+      mk.bmp = bmp;
+      var c = mkCanvas(); c.width = bmp.width; c.height = bmp.height;
+      mkLayout(); mkToolsUi(); mkRender();
+      $("mk-busy").classList.add("hidden");
+    }, function () { $("mk-busy").classList.add("hidden"); closeMarkup(); vwNote(t("photoLoadFail"), true); });
+  }
+  function closeMarkup() {
+    $("markup").classList.add("hidden");
+    mk.shapes = []; mk.cur = null;
+    if (mk.bmp && mk.bmp.close) mk.bmp.close();
+    mk.bmp = null;
+  }
+  window.addEventListener("resize", function () { if (!$("markup").classList.contains("hidden") && mk.bmp) { mkLayout(); mkRender(); } });
+  $("viewer-markup").addEventListener("click", openMarkup);
+  $("mk-cancel").addEventListener("click", function () {
+    if (mk.saving) return;
+    if (!mk.shapes.length) { closeMarkup(); return; }
+    confirmBox(t("discardMarkup"), t("discard")).then(function (ok) { if (ok) closeMarkup(); });
+  });
+  $("mk-undo").addEventListener("click", function () { mk.shapes.pop(); mkToolsUi(); mkRender(); });
+  $("mk-clear").addEventListener("click", function () { mk.shapes = []; mkToolsUi(); mkRender(); });
+  $("mk-tool-row").addEventListener("click", function (e) { var b = e.target.closest("[data-tool]"); if (!b) return; mk.tool = b.getAttribute("data-tool"); mkToolsUi(); });
+  $("mk-colors").addEventListener("click", function (e) { var b = e.target.closest("[data-color]"); if (!b) return; mk.color = b.getAttribute("data-color"); mkToolsUi(); });
+  $("mk-widths").addEventListener("click", function (e) { var b = e.target.closest("[data-w]"); if (!b) return; mk.width = +b.getAttribute("data-w"); mkToolsUi(); });
+
+  function mkAddText() {
+    var v = $("mk-text-input").value.trim();
+    if (v && mk.textAt) { mk.shapes.push({ type: "text", text: v, x: mk.textAt.x, y: mk.textAt.y, color: mk.color, width: MK_WIDTHS[mk.width] }); }
+    mk.textAt = null; $("mk-text-entry").classList.add("hidden"); $("mk-text-input").blur();
+    mkToolsUi(); mkRender();
+  }
+  $("mk-text-ok").addEventListener("click", mkAddText);
+  $("mk-text-input").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); mkAddText(); } });
+
+  (function () {
+    var stage = $("mk-stage"), pts = {}, pinch = null, drawing = false, multi = false;
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function two() { var k = Object.keys(pts); return [pts[k[0]], pts[k[1]]]; }
+    function clampMk() {
+      var c = mkCanvas(), w = c.offsetWidth * mk.scale, h = c.offsetHeight * mk.scale;
+      var mx = Math.max(0, (w - stage.clientWidth) / 2 + 40), my = Math.max(0, (h - stage.clientHeight) / 2 + 40);
+      mk.tx = Math.min(mx, Math.max(-mx, mk.tx)); mk.ty = Math.min(my, Math.max(-my, mk.ty));
+      if (mk.scale <= 1.001) { mk.scale = 1; mk.tx = 0; mk.ty = 0; }
+    }
+    stage.addEventListener("pointerdown", function (e) {
+      if (!mk.bmp || mk.saving) return;
+      if (e.target.closest && e.target.closest(".mk-text-entry")) return;
+      stage.setPointerCapture && stage.setPointerCapture(e.pointerId);
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var n = Object.keys(pts).length;
+      if (n === 1) {
+        multi = false;
+        var p = mkPoint(e);
+        if (mk.tool === "pen") { mk.cur = { type: "pen", pts: [p], color: mk.color, width: MK_WIDTHS[mk.width] }; drawing = true; }
+        else if (mk.tool === "arrow") { mk.cur = { type: "arrow", x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: mk.color, width: MK_WIDTHS[mk.width] }; drawing = true; }
+        else if (mk.tool === "text") { mk.textStart = p; drawing = true; }
+      } else if (n === 2) {
+        // second finger: cancel the stroke in progress, pinch zoom / move instead
+        mk.cur = null; drawing = false; multi = true;
+        var q = two(); pinch = { d: dist(q[0], q[1]), scale: mk.scale, cx: (q[0].x + q[1].x) / 2, cy: (q[0].y + q[1].y) / 2, tx: mk.tx, ty: mk.ty };
+        mkRender();
+      }
+    });
+    stage.addEventListener("pointermove", function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var n = Object.keys(pts).length;
+      if (n >= 2 && pinch) {
+        var q = two(), d = dist(q[0], q[1]), cx = (q[0].x + q[1].x) / 2, cy = (q[0].y + q[1].y) / 2;
+        var ns = Math.min(6, Math.max(1, pinch.scale * (pinch.d > 0 ? d / pinch.d : 1)));
+        var r = stage.getBoundingClientRect(), px = pinch.cx - r.left - r.width / 2, py = pinch.cy - r.top - r.height / 2;
+        var k = ns / pinch.scale;
+        mk.tx = px - (px - pinch.tx) * k + (cx - pinch.cx); mk.ty = py - (py - pinch.ty) * k + (cy - pinch.cy);
+        mk.scale = ns; clampMk(); mkRender();
+        return;
+      }
+      if (n === 1 && drawing && mk.cur) {
+        var p = mkPoint(e);
+        if (mk.cur.type === "pen") mk.cur.pts.push(p); else { mk.cur.x2 = p.x; mk.cur.y2 = p.y; }
+        mkRender();
+      }
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId];
+      var n = Object.keys(pts).length;
+      if (n > 0) { pinch = null; return; }
+      pinch = null;
+      if (multi) { multi = false; drawing = false; mk.cur = null; return; }
+      if (!drawing) return;
+      drawing = false;
+      if (mk.cur) {
+        var ok = mk.cur.type === "pen" || Math.hypot(mk.cur.x2 - mk.cur.x1, mk.cur.y2 - mk.cur.y1) > 6;
+        if (ok) mk.shapes.push(mk.cur);
+        mk.cur = null; mkToolsUi(); mkRender();
+      } else if (mk.tool === "text" && mk.textStart) {
+        if (mk.textAt) mkAddText();
+        mk.textAt = mk.textStart; mk.textStart = null;
+        $("mk-text-input").value = ""; $("mk-text-entry").classList.remove("hidden"); $("mk-text-input").focus();
+      }
+    }
+    stage.addEventListener("pointerup", up);
+    stage.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; mk.cur = null; drawing = false; mkRender(); });
+    stage.addEventListener("wheel", function (e) { e.preventDefault(); mk.scale = Math.min(6, Math.max(1, mk.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); clampMk(); mkRender(); }, { passive: false });
+  })();
+
+  /* Done: flatten the markup into the JPEG (quality 0.8). Unsaved photo: stays on the phone, unmarked original kept
+     for "Revert markup". Photo already in Drive: saved to the same Drive file through the replace action. */
+  $("mk-done").addEventListener("click", function () {
+    if (mk.saving || !mk.bmp) return;
+    if (mk.textAt) mkAddText();
+    if (!mk.shapes.length) { closeMarkup(); return; }
+    var ph = mk.ph, p = curProject;
+    mk.saving = true; $("mk-busy").classList.remove("hidden");
+    mk.cur = null;
+    var c = mkCanvas(), flat = document.createElement("canvas"); flat.width = c.width; flat.height = c.height;
+    var g = flat.getContext("2d"); g.drawImage(mk.bmp, 0, 0);
+    mk.shapes.forEach(function (s) { mkDrawShape(g, s, flat.width, flat.height); });
+    var base = mk.baseBlob;
+    new Promise(function (res) { flat.toBlob(res, "image/jpeg", JPEG_Q); }).then(function (nb) {
+      if (!nb) throw new Error("markup-failed");
+      paused = true;
+      return queue.idle().then(function () { return queue.get(ph.id); }).then(function (it) {
+        if (!ph.driveId && it) {
+          return origGet(ph.id).then(function (o) {
+            return o ? null : origAdapter.put({ id: ph.id, blob: base, at: Date.now() });
+          }).then(function () {
+            return queue.replaceBlob(ph.id, nb, { size: nb.size });
+          }).then(function (done) {
+            if (!done && ph.driveId) return replaceOnDrive(ph, p, nb).then(function () { return "drive"; });
+            if (!done) throw new Error("missing");
+            ph.size = nb.size; ph.marked = true; saveProjects();
+            return it.hold && !ph.released ? "local" : "queue";
+          });
+        }
+        if (!ph.driveId) throw new Error("missing");
+        return replaceOnDrive(ph, p, nb, true).then(function () { return "drive"; });
+      });
+    }).then(function (where) {
+      forgetThumbs(ph); closeMarkup(); playSound("click");
+      vwNote(t(where === "drive" ? "markupSavedDrive" : "markupSavedLocal"));
+      vwReset(false); vwShow(true); drawGrid(); renderProjectMeta(); updateViewerTools();
+    }).catch(function (e) {
+      var m = String(e && e.message || e);
+      if (m === "unknown_action") mkNote(t("rotateNeedScript"));
+      else if (m === "offline-drive") mkNote(t("markupOffline"));
+      else if (/external_request|UrlFetchApp|permission/i.test(m)) mkNote(t("rotateNeedPermission"));
+      else mkNote(t("markupFail", { err: m }));
+    }).then(function () { mk.saving = false; $("mk-busy").classList.add("hidden"); paused = false; scheduleFlush(500); refreshBadge(); });
+  });
+
+  /* Revert markup (before upload): put the unmarked original back. */
+  $("viewer-revert").addEventListener("click", function () {
+    var ph = vw.list[vw.idx]; if (!ph || ph.driveId) return;
+    confirmBox(t("confirmRevert"), t("revert")).then(function (ok) {
+      if (!ok) return;
+      origGet(ph.id).then(function (o) {
+        if (!o) throw new Error("missing");
+        return queue.replaceBlob(ph.id, o.blob, {}).then(function () { return origAdapter.del(ph.id); }).then(function () { return blobDims(o.blob); });
+      }).then(function (d) {
+        ph.w = d.w; ph.h = d.h; delete ph.marked; saveProjects();
+        forgetThumbs(ph); vwReset(false); vwShow(true); drawGrid(); updateViewerTools(); vwNote(t("reverted"));
+      }).catch(function (e) { vwNote(t("markupFail", { err: e && e.message || e }), true); });
+    });
+  });
+
+  /* Delete an unsaved photo (before Save), with confirm. Only the phone copy goes; nothing in Drive is touched. */
+  $("viewer-delete").addEventListener("click", function () {
+    var ph = vw.list[vw.idx], p = curProject; if (!ph || !p || ph.driveId) return;
+    queue.get(ph.id).then(function (it) {
+      if (!it || !it.hold || ph.released) return;
+      confirmBox(t("confirmDeletePhoto"), t("delete")).then(function (ok) {
+        if (!ok) return;
+        return queue.drop(ph.id).then(function () { return origAdapter.del(ph.id).catch(function () {}); }).then(function () {
+          p.photos = p.photos.filter(function (x) { return x.id !== ph.id; }); saveProjects();
+          forgetThumbs(ph); closeViewer(); renderProject(); refreshBadge(); toast(t("photoDeleted"));
+        });
+      });
+    });
+  });
+
+  function updateViewerTools() {
+    var ph = vw.list[vw.idx];
+    if (!ph || $("viewer").classList.contains("hidden")) return;
+    $("viewer-revert").classList.add("hidden");
+    $("viewer-delete").classList.toggle("hidden", true);
+    if (ph.driveId) return;
+    queue.get(ph.id).then(function (it) {
+      if (vw.list[vw.idx] !== ph) return;
+      var unsaved = !!(it && it.hold && !ph.released);
+      $("viewer-delete").classList.toggle("hidden", !unsaved);
+      if (!it) return;
+      origGet(ph.id).then(function (o) { if (vw.list[vw.idx] === ph) $("viewer-revert").classList.toggle("hidden", !o); });
+    }, function () {});
+  }
+
   window.__ac = { queue: queue, drive: drive, projects: function () { return projects; }, version: APP_VERSION, drivePath: D.drivePath };
 })();

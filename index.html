@@ -68,6 +68,10 @@
       <p class="proj-sub" id="proj-area"></p>
       <p class="hint" id="proj-meta"></p>
       <p class="hint" id="proj-path"></p>
+      <div class="review-bar hidden" id="review-bar">
+        <p class="review-text" id="review-text"></p>
+        <button type="button" class="primary review-save" id="review-save" data-sound="none">Save &amp; upload</button>
+      </div>
       <div class="photo-grid cam-grid" id="proj-grid"></div>
       <button type="button" class="ghost" id="more-btn" data-i18n="morePhotos">Take More Photos</button>
     </section>
@@ -88,7 +92,7 @@
         </div>
       </div>
     </section>
-    <section class="s" id="save-card">
+    <section class="s hidden" id="save-card">
       <h2 data-i18n="saveTitle">Save</h2>
       <button type="button" class="primary" id="save-btn" data-sound="none" data-i18n="saveProject">Save Project</button>
     </section>
@@ -175,11 +179,54 @@
     <div class="viewer-top">
       <button type="button" class="vw-btn" id="viewer-close" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg></button>
       <span class="vw-count" id="viewer-count"></span>
+      <div class="vw-actions">
+      <button type="button" class="vw-btn vw-text" id="viewer-markup" data-sound="none"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg><span data-i18n="markup">Mark up</span></button>
       <button type="button" class="vw-btn vw-text" id="viewer-rotate" data-sound="none"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.55 5.55 11 1v3.07A8 8 0 0 0 4 12a8 8 0 0 0 1.76 5.03l1.46-1.46A6 6 0 0 1 6 12a6 6 0 0 1 5-5.91V9.5zM19.93 11h-2.02A6 6 0 0 1 12 18a6 6 0 0 1-3.57-1.17l-1.42 1.42A8 8 0 0 0 12 20a8 8 0 0 0 7.93-7z"/><path fill="currentColor" d="M7 11h9v9H7z" opacity=".35"/></svg><span data-i18n="rotate">Rotate</span></button>
+      </div>
+    </div>
+    <div class="viewer-bottom-actions">
+      <button type="button" class="vw-btn vw-text hidden" id="viewer-revert" data-sound="none" data-i18n="revertMarkup">Revert markup</button>
+      <button type="button" class="vw-btn vw-text vw-danger hidden" id="viewer-delete" data-sound="none" data-i18n="deletePhoto">Delete photo</button>
     </div>
     <p id="viewer-name"></p>
     <div id="viewer-busy" class="viewer-busy hidden"><div class="spinner"></div></div>
     <p id="viewer-note" role="status" aria-live="polite"></p>
+  </div>
+
+
+  <!-- ===================== MARKUP EDITOR (v1.5) ===================== -->
+  <div id="markup" class="markup hidden" role="dialog" aria-modal="true">
+    <div class="mk-top">
+      <button type="button" class="vw-btn vw-text" id="mk-cancel" data-sound="none" data-i18n="cancel">Cancel</button>
+      <div class="vw-actions">
+        <button type="button" class="vw-btn vw-text" id="mk-undo" data-sound="none" data-i18n="undo">Undo</button>
+        <button type="button" class="vw-btn vw-text" id="mk-clear" data-sound="none" data-i18n="clear">Clear</button>
+        <button type="button" class="vw-btn vw-text mk-done" id="mk-done" data-sound="none" data-i18n="done">Done</button>
+      </div>
+    </div>
+    <div class="mk-stage" id="mk-stage"><canvas id="mk-canvas"></canvas></div>
+    <div class="mk-text-entry hidden" id="mk-text-entry">
+      <input class="field" id="mk-text-input" type="text" maxlength="80" autocomplete="off" data-i18n-ph="textPh" placeholder="Type a label">
+      <button type="button" class="primary small" id="mk-text-ok" data-sound="none" data-i18n="add">Add</button>
+    </div>
+    <div class="mk-tools">
+      <div class="mk-row" id="mk-tool-row">
+        <button type="button" class="mk-tool on" data-tool="pen" data-i18n="toolPen">Pen</button>
+        <button type="button" class="mk-tool" data-tool="arrow" data-i18n="toolArrow">Arrow</button>
+        <button type="button" class="mk-tool" data-tool="text" data-i18n="toolText">Text</button>
+      </div>
+      <div class="mk-row">
+        <div class="mk-colors" id="mk-colors"></div>
+        <div class="mk-widths" id="mk-widths">
+          <button type="button" class="mk-width" data-w="0" data-i18n-aria="thin" aria-label="Thin"><i style="width:4px;height:4px"></i></button>
+          <button type="button" class="mk-width on" data-w="1" data-i18n-aria="medium" aria-label="Medium"><i style="width:9px;height:9px"></i></button>
+          <button type="button" class="mk-width" data-w="2" data-i18n-aria="thick" aria-label="Thick"><i style="width:15px;height:15px"></i></button>
+        </div>
+      </div>
+      <p class="mk-hint" data-i18n="markupHint">One finger draws. Two fingers zoom and move the photo.</p>
+    </div>
+    <div id="mk-busy" class="viewer-busy hidden"><div class="spinner"></div></div>
+    <p id="mk-note" role="status" aria-live="polite"></p>
   </div>
 
   <div id="start">

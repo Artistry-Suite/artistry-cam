@@ -71,6 +71,8 @@
         var items = await list();
         for (var i = 0; i < items.length; i++) {
           var it = items[i];
+          // v1.5: photos waiting for review stay on the phone until the project's "Save & upload" releases them.
+          if (it.hold && !(hooks.canUpload && hooks.canUpload(it))) continue;
           // Skip items deleted while this run was going (e.g. project deleted).
           var still = await adapter.get(it.id);
           if (!still) continue;
