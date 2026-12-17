@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.5 (preview)";
+  var APP_VERSION = "v1.6 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -61,8 +61,8 @@
       color_white: "White",
       color_black: "Black",
       color_gold: "Gold",
-      color_green: "Green",
-      markupHint: "One finger draws. Two fingers zoom and move the photo.",
+      color_green: "Green", color_blue: "Blue",
+      markupHint: "One finger draws. Two fingers zoom and move the photo. Drag text or an arrow to move it.",
       discardMarkup: "Discard this markup?",
       markupSavedLocal: "Markup saved on this phone",
       markupSavedDrive: "Markup saved to Google Drive",
@@ -161,8 +161,8 @@
       color_white: "Blanco",
       color_black: "Negro",
       color_gold: "Dorado",
-      color_green: "Verde",
-      markupHint: "Un dedo dibuja. Dos dedos acercan y mueven la foto.",
+      color_green: "Verde", color_blue: "Azul",
+      markupHint: "Un dedo dibuja. Dos dedos acercan y mueven la foto. Arrastre el texto o una flecha para moverlos.",
       discardMarkup: "¿Descartar estas marcas?",
       markupSavedLocal: "Marcas guardadas en este teléfono",
       markupSavedDrive: "Marcas guardadas en Google Drive",
@@ -1046,6 +1046,7 @@
     if (vwNoteTimer) clearTimeout(vwNoteTimer);
     vwNoteTimer = setTimeout(function () { el.classList.remove("show"); }, warn ? 12000 : 3000);
   }
+  window.__acMarkup = { shapes: function () { return JSON.parse(JSON.stringify(mk.shapes)); }, hist: function () { return (mk.hist || []).map(function (h) { return h.kind; }); } };
   window.__acViewer = { state: function () { return { idx: vw.idx, scale: vw.scale, tx: vw.tx, ty: vw.ty, n: vw.list.length, open: !$("viewer").classList.contains("hidden") }; }, rotate: rotateCurrent };
 
   $("more-btn").addEventListener("click", function () { if (curProject) openCamera(); });
@@ -1265,7 +1266,7 @@
   applyTheme(); applyLanguage(); updateMuteUi(); renderExportSeg(); askPersist(); refreshBadge(); scheduleFlush(1000);
 
   /* ---------------- markup editor (v1.5) ---------------- */
-  var MK_COLORS = [["red", "#e53935"], ["yellow", "#ffeb3b"], ["white", "#ffffff"], ["black", "#111111"], ["gold", "#d4a843"], ["green", "#4f9a5b"]];
+  var MK_COLORS = [["red", "#e53935"], ["yellow", "#ffeb3b"], ["white", "#ffffff"], ["black", "#111111"], ["gold", "#d4a843"], ["green", "#4f9a5b"], ["blue", "#1e6bff"]];
   var MK_WIDTHS = [0.004, 0.008, 0.015]; // share of the photo's longest side
   var mk = { ph: null, bmp: null, shapes: [], tool: "pen", color: "#e53935", width: 1, scale: 1, tx: 0, ty: 0, fit: 1, cur: null, textAt: null, saving: false, driveBase: null };
   function mkCanvas() { return $("mk-canvas"); }
@@ -1304,6 +1305,38 @@
     }
     g.restore();
   }
+  /* v1.6: text labels (and arrows) can be dragged. Undo steps back adds and moves. */
+  function mkHist() { if (!mk.hist) mk.hist = []; return mk.hist; }
+  function mkPush(shape) { mk.shapes.push(shape); mkHist().push({ kind: "add" }); }
+  function mkTextBox(s) {
+    var c = mkCanvas(), g = c.getContext("2d"), fs = Math.max(14, s.width * Math.max(c.width, c.height) * 5.2);
+    g.save(); g.font = "700 " + fs + "px -apple-system, Roboto, sans-serif"; var w = g.measureText(s.text).width; g.restore();
+    return { x: s.x, y: s.y, w: w, h: fs * 1.2 };
+  }
+  function mkSegDist(px, py, x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    var t = l2 ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2)) : 0;
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+  /* Topmost movable object under the finger. tol = finger slack in photo pixels. */
+  function mkHitMovable(p, tol) {
+    var c = mkCanvas();
+    for (var i = mk.shapes.length - 1; i >= 0; i--) {
+      var s = mk.shapes[i];
+      if (s.type === "text") {
+        var b = mkTextBox(s);
+        if (p.x >= b.x - tol && p.x <= b.x + b.w + tol && p.y >= b.y - tol && p.y <= b.y + b.h + tol) return s;
+      } else if (s.type === "arrow") {
+        var lw = Math.max(2, s.width * Math.max(c.width, c.height));
+        if (mkSegDist(p.x, p.y, s.x1, s.y1, s.x2, s.y2) <= tol + lw) return s;
+      }
+    }
+    return null;
+  }
+  function mkFingerTol() {
+    var c = mkCanvas(), r = c.getBoundingClientRect();
+    return 22 * (r.width ? c.width / r.width : 1); // ~22 screen px
+  }
   function mkLayout() {
     var c = mkCanvas(), st = $("mk-stage");
     var k = Math.min(st.clientWidth / c.width, st.clientHeight / c.height) || 1;
@@ -1320,12 +1353,12 @@
     }).join("");
     document.querySelectorAll("#mk-tool-row [data-tool]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tool") === mk.tool); });
     document.querySelectorAll("#mk-widths [data-w]").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-w") === mk.width); });
-    $("mk-undo").disabled = !mk.shapes.length;
+    $("mk-undo").disabled = !(mk.hist && mk.hist.length) && !mk.shapes.length;
   }
   function mkNote(msg) { var el = $("mk-note"); el.textContent = msg; el.classList.add("show"); setTimeout(function () { el.classList.remove("show"); }, 8000); }
   function openMarkup() {
     var ph = vw.list[vw.idx]; if (!ph || vw.rotating) return;
-    mk.ph = ph; mk.shapes = []; mk.cur = null; mk.scale = 1; mk.tx = 0; mk.ty = 0; mk.textAt = null; mk.saving = false;
+    mk.ph = ph; mk.shapes = []; mk.hist = []; mk.drag = null; mk.cur = null; mk.scale = 1; mk.tx = 0; mk.ty = 0; mk.textAt = null; mk.saving = false;
     $("mk-text-entry").classList.add("hidden");
     $("mk-busy").classList.remove("hidden");
     $("markup").classList.remove("hidden");
@@ -1350,15 +1383,28 @@
     if (!mk.shapes.length) { closeMarkup(); return; }
     confirmBox(t("discardMarkup"), t("discard")).then(function (ok) { if (ok) closeMarkup(); });
   });
-  $("mk-undo").addEventListener("click", function () { mk.shapes.pop(); mkToolsUi(); mkRender(); });
-  $("mk-clear").addEventListener("click", function () { mk.shapes = []; mkToolsUi(); mkRender(); });
+  $("mk-undo").addEventListener("click", function () {
+    var h = mkHist().pop();
+    if (h && h.kind === "move") mkRestore(h);
+    else if (h && h.kind === "add") mk.shapes.pop();
+    else if (h && h.kind === "clear") { mk.shapes = h.shapes; mk.hist = h.hist; }
+    mkToolsUi(); mkRender();
+  });
+  $("mk-clear").addEventListener("click", function () {
+    if (!mk.shapes.length) return;
+    mkHist().push({ kind: "clear", shapes: mk.shapes.slice(), hist: mkHist().slice() });
+    mk.shapes = []; mkToolsUi(); mkRender();
+  });
   $("mk-tool-row").addEventListener("click", function (e) { var b = e.target.closest("[data-tool]"); if (!b) return; mk.tool = b.getAttribute("data-tool"); mkToolsUi(); });
   $("mk-colors").addEventListener("click", function (e) { var b = e.target.closest("[data-color]"); if (!b) return; mk.color = b.getAttribute("data-color"); mkToolsUi(); });
   $("mk-widths").addEventListener("click", function (e) { var b = e.target.closest("[data-w]"); if (!b) return; mk.width = +b.getAttribute("data-w"); mkToolsUi(); });
 
+  function mkRestore(d) {
+    Object.keys(d.snap).forEach(function (k) { d.s[k] = d.snap[k]; });
+  }
   function mkAddText() {
     var v = $("mk-text-input").value.trim();
-    if (v && mk.textAt) { mk.shapes.push({ type: "text", text: v, x: mk.textAt.x, y: mk.textAt.y, color: mk.color, width: MK_WIDTHS[mk.width] }); }
+    if (v && mk.textAt) { mkPush({ type: "text", text: v, x: mk.textAt.x, y: mk.textAt.y, color: mk.color, width: MK_WIDTHS[mk.width] }); }
     mk.textAt = null; $("mk-text-entry").classList.add("hidden"); $("mk-text-input").blur();
     mkToolsUi(); mkRender();
   }
@@ -1384,11 +1430,18 @@
       if (n === 1) {
         multi = false;
         var p = mkPoint(e);
-        if (mk.tool === "pen") { mk.cur = { type: "pen", pts: [p], color: mk.color, width: MK_WIDTHS[mk.width] }; drawing = true; }
+        if (mk.textAt) mkAddText(); // a label being typed is placed first
+        var hit = mkHitMovable(p, mkFingerTol());
+        if (hit) {
+          var snap = hit.type === "text" ? { x: hit.x, y: hit.y } : { x1: hit.x1, y1: hit.y1, x2: hit.x2, y2: hit.y2 };
+          mk.drag = { s: hit, p0: p, snap: snap, moved: false }; mk.cur = null; drawing = true;
+        }
+        else if (mk.tool === "pen") { mk.cur = { type: "pen", pts: [p], color: mk.color, width: MK_WIDTHS[mk.width] }; drawing = true; }
         else if (mk.tool === "arrow") { mk.cur = { type: "arrow", x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: mk.color, width: MK_WIDTHS[mk.width] }; drawing = true; }
         else if (mk.tool === "text") { mk.textStart = p; drawing = true; }
       } else if (n === 2) {
         // second finger: cancel the stroke in progress, pinch zoom / move instead
+        if (mk.drag) { mkRestore(mk.drag); mk.drag = null; }
         mk.cur = null; drawing = false; multi = true;
         var q = two(); pinch = { d: dist(q[0], q[1]), scale: mk.scale, cx: (q[0].x + q[1].x) / 2, cy: (q[0].y + q[1].y) / 2, tx: mk.tx, ty: mk.ty };
         mkRender();
@@ -1407,6 +1460,14 @@
         mk.scale = ns; clampMk(); mkRender();
         return;
       }
+      if (n === 1 && drawing && mk.drag) {
+        var q1 = mkPoint(e), d = mk.drag, dx = q1.x - d.p0.x, dy = q1.y - d.p0.y;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) d.moved = true;
+        if (d.s.type === "text") { d.s.x = d.snap.x + dx; d.s.y = d.snap.y + dy; }
+        else { d.s.x1 = d.snap.x1 + dx; d.s.y1 = d.snap.y1 + dy; d.s.x2 = d.snap.x2 + dx; d.s.y2 = d.snap.y2 + dy; }
+        mkRender();
+        return;
+      }
       if (n === 1 && drawing && mk.cur) {
         var p = mkPoint(e);
         if (mk.cur.type === "pen") mk.cur.pts.push(p); else { mk.cur.x2 = p.x; mk.cur.y2 = p.y; }
@@ -1422,9 +1483,13 @@
       if (multi) { multi = false; drawing = false; mk.cur = null; return; }
       if (!drawing) return;
       drawing = false;
-      if (mk.cur) {
+      if (mk.drag) {
+        var d = mk.drag; mk.drag = null;
+        if (d.moved) mkHist().push({ kind: "move", s: d.s, snap: d.snap });
+        mkToolsUi(); mkRender();
+      } else if (mk.cur) {
         var ok = mk.cur.type === "pen" || Math.hypot(mk.cur.x2 - mk.cur.x1, mk.cur.y2 - mk.cur.y1) > 6;
-        if (ok) mk.shapes.push(mk.cur);
+        if (ok) mkPush(mk.cur);
         mk.cur = null; mkToolsUi(); mkRender();
       } else if (mk.tool === "text" && mk.textStart) {
         if (mk.textAt) mkAddText();
@@ -1433,7 +1498,7 @@
       }
     }
     stage.addEventListener("pointerup", up);
-    stage.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; mk.cur = null; drawing = false; mkRender(); });
+    stage.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; if (mk.drag) { mkRestore(mk.drag); mk.drag = null; } mk.cur = null; drawing = false; mkRender(); });
     stage.addEventListener("wheel", function (e) { e.preventDefault(); mk.scale = Math.min(6, Math.max(1, mk.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); clampMk(); mkRender(); }, { passive: false });
   })();
 
