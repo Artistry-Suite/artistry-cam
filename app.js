@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.0 (preview)";
+  var APP_VERSION = "v1.1 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -18,9 +18,136 @@
   function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
   var settings = readJson(SETTINGS_KEY, {}) || {};
+  if (typeof settings !== "object") settings = {};
+  if (settings.lang !== "es") settings.lang = "en";
+  if (settings.theme !== "light") settings.theme = "dark";
   function saveSettings() { writeJson(SETTINGS_KEY, settings); }
   function sharedConn() { var c = readJson(SUITE_CONN_KEY, null); return c && typeof c === "object" ? { url: c.url || "", key: c.key || "" } : { url: "", key: "" }; }
   function driveConn() { var d = readJson(DRIVE_KEY, {}) || {}; return { url: d.url || "", key: d.key || sharedConn().key }; }
+  /* ---------------- language + theme (same settings and look as Estimates / Templates) ---------------- */
+  var UI = {
+    en: {
+      home: "Home", hub: "Hub", muteAria: "Mute sounds", unmuteAria: "Turn sounds on",
+      newPhotos: "New Photos", projects: "Projects", settings: "Settings",
+      client: "Client", pickClient: "Pick client from list", pickSearchPh: "Search by name or street", close: "Close",
+      clientName: "Client Name", clientPh: "e.g. John Smith", street: "Street", streetPh: "e.g. 123 Green Ave",
+      streetHint: "Number and street only. Each job gets its own Drive folder: Client - Street - Area - date.",
+      area: "Area", openCamera: "Open Camera",
+      camHint: "Tap the shutter once per photo, 10 to 15 is plenty. Photos never go to your phone's gallery; they upload to Google Drive and the phone copy is removed once Drive has it.",
+      morePhotos: "Take More Photos", exportTitle: "Export", format: "Format", exportBtn: "Create & Share", share: "Share", download: "Download",
+      saveTitle: "Save", saveProject: "Save Project", deleteProject: "Delete Project",
+      deleteHint: "Moves the project's Drive folder to Google Drive's Trash (kept 30 days), then removes it here.",
+      refreshDrive: "Refresh from Google Drive",
+      driveTitle: "Google Drive connection", driveUrl: "Drive script URL", driveKey: "Private key (leave empty to use the client list key)", driveKeyPh: "Same key as the client list",
+      saveTest: "Save & Test connection", uploadNow: "Upload now",
+      sheetTitle: "Client list connection", sheetD: "Lets you pick clients from your Artistry Suite Data sheet. Shared with other Artistry apps on this device.",
+      sheetUrl: "Connection URL", sheetKey: "Private key", sheetKeyPh: "Paste your key", save: "Save",
+      language: "Language", languageD: "Changes the app's buttons and menus.",
+      appearance: "Appearance", dark: "Dark", light: "Light", sound: "Sound", on: "On", off: "Off",
+      back: "Back", takePhoto: "Take photo", ok: "OK", cancel: "Cancel", delete: "Delete", startNew: "Start a New Project",
+      working: "Working…", updateReady: "New version ready, tap to refresh",
+      a_Patio: "Patio", "a_Pool Deck": "Pool Deck", a_Walkway: "Walkway", a_Driveway: "Driveway", a_Extension: "Extension",
+      noArea: "No area", photo1: "photo", photoN: "photos",
+      waitingUpload: "{n} waiting to upload", driveNotConnected: "Drive not connected",
+      saveFail: "Could not save on this phone (storage full?)",
+      newFolder: "New project folder: Artistry Cam / {path}", needClient: "Type or pick a client first", needArea: "Pick the area",
+      hasOne: "{base} already has a {area} project.", hasMany: "{base} already has {n} {area} projects.", addTo: "Add to {folder}",
+      pickNone: "No client matches.", pickEmpty: "The list is empty.", pickNeedSetup: "Set up the client list connection in Settings first.",
+      pickLoading: "Loading clients…", nClients: "{n} clients", pickOffline: "Offline: showing the saved list.", pickFail: "Could not load the client list.",
+      noCamera: "This browser cannot open the camera", camDenied: "Camera permission is off for this app", camFail: "Could not open the camera",
+      nInProject: "({n} in project)", saveN: "Save ({n})", shotFail: "That photo could not be saved",
+      savedToast: "Saved · {photos}", allInDrive: "all in Google Drive", notSaved: "not saved yet",
+      started: "started {date}", drivePathLabel: "Drive: Artistry Cam / {path}", noPhotos: "No photos yet.", waitingTitle: "Waiting to upload",
+      photoLoadFail: "Could not load this photo", photoNeedDrive: "Connect Google Drive to view uploaded photos",
+      deleteNeedDrive: "Connect Google Drive in Settings to delete uploaded photos",
+      confirmDelete: "Delete {title} project, {photos}?", confirmDeleteDrive: " The Drive folder goes to Google Drive's Trash (kept 30 days).",
+      deleting: "Deleting…", deleted: "Project deleted", deleteFail: "Could not delete: {err}",
+      fileWillBe: "File: {name}", jpegWillBe: "JPEG files: {name} - Photo 01.jpg …",
+      noPhotosExport: "No photos in this project", gettingPhoto: "Getting photo {i} of {n}…", makingPdf: "Making the PDF…",
+      jpegReady: "{n} JPEG files ready", exportFail: "Export failed: {err}", exportNeedDrive: "Connect Google Drive to export uploaded photos",
+      noProjects: "No projects yet. Tap New Photos to start one.", nWaiting: "{n} waiting", allAreas: "All areas",
+      listOffline: "Offline: showing projects on this phone.", listNoDrive: "Google Drive not connected: showing projects on this phone.",
+      checkingDrive: "Checking Google Drive…", upToDate: "Up to date with Google Drive.", listDriveFail: "Could not reach Google Drive: showing projects on this phone.",
+      lastTry: "last try: {err}", storageOn: "protected storage on", storageOff: "protected storage off",
+      driveConnected: "Connected (tap Test to check)", driveNotYet: "Not connected yet. Photos wait on this phone until it is set up.",
+      sheetSaved: "Client list connection saved", sheetOk: "Client list: connected", sheetLabel: "Client list", driveLabel: "Google Drive", driveOk: "Google Drive: connected",
+      wrongKey: "wrong key", couldNotConnect: "could not connect", driveNeedUrl: "Paste the Drive URL (and set the client list key)",
+      driveNotConnectedYet: "Google Drive is not connected yet", uploading: "Uploading…",
+      lostN: "{n} missing from this phone", lostTile: "Photo missing from this phone and not in Drive", remove: "Remove",
+      thumbFail: "Preview could not load", confirmRemoveLost: "This photo is missing from this phone and never reached Google Drive, so it cannot be uploaded. Remove it from this project?", lostRemoved: "Photo removed"
+    },
+    es: {
+      home: "Inicio", hub: "Central", muteAria: "Silenciar sonidos", unmuteAria: "Activar sonidos",
+      newPhotos: "Nuevas Fotos", projects: "Proyectos", settings: "Ajustes",
+      client: "Cliente", pickClient: "Elegir cliente de la lista", pickSearchPh: "Buscar por nombre o calle", close: "Cerrar",
+      clientName: "Nombre del Cliente", clientPh: "ej. John Smith", street: "Calle", streetPh: "ej. 123 Green Ave",
+      streetHint: "Solo número y calle. Cada trabajo tiene su propia carpeta en Drive: Cliente - Calle - Área - fecha.",
+      area: "Área", openCamera: "Abrir Cámara",
+      camHint: "Toque el obturador una vez por foto; 10 a 15 es suficiente. Las fotos nunca van a la galería del teléfono; se suben a Google Drive y la copia del teléfono se borra cuando Drive la tiene.",
+      morePhotos: "Tomar Más Fotos", exportTitle: "Exportar", format: "Formato", exportBtn: "Crear y Compartir", share: "Compartir", download: "Descargar",
+      saveTitle: "Guardar", saveProject: "Guardar Proyecto", deleteProject: "Borrar Proyecto",
+      deleteHint: "Mueve la carpeta del proyecto a la Papelera de Google Drive (se guarda 30 días) y luego lo quita de aquí.",
+      refreshDrive: "Actualizar desde Google Drive",
+      driveTitle: "Conexión de Google Drive", driveUrl: "URL del script de Drive", driveKey: "Clave privada (déjela vacía para usar la clave de la lista de clientes)", driveKeyPh: "La misma clave de la lista de clientes",
+      saveTest: "Guardar y Probar conexión", uploadNow: "Subir ahora",
+      sheetTitle: "Conexión de lista de clientes", sheetD: "Permite elegir clientes de su hoja Artistry Suite Data. Compartido con otras apps de Artistry en este dispositivo.",
+      sheetUrl: "URL de conexión", sheetKey: "Clave privada", sheetKeyPh: "Pegue su clave", save: "Guardar",
+      language: "Idioma", languageD: "Cambia los botones y menús de la app.",
+      appearance: "Apariencia", dark: "Oscuro", light: "Claro", sound: "Sonido", on: "Sí", off: "No",
+      back: "Atrás", takePhoto: "Tomar foto", ok: "OK", cancel: "Cancelar", delete: "Borrar", startNew: "Empezar un Proyecto Nuevo",
+      working: "Trabajando…", updateReady: "Nueva versión lista, toque para actualizar",
+      a_Patio: "Patio", "a_Pool Deck": "Piscina", a_Walkway: "Camino", a_Driveway: "Entrada", a_Extension: "Ampliación",
+      noArea: "Sin área", photo1: "foto", photoN: "fotos",
+      waitingUpload: "{n} por subir", driveNotConnected: "Drive no conectado",
+      saveFail: "No se pudo guardar en este teléfono (¿almacenamiento lleno?)",
+      newFolder: "Nueva carpeta del proyecto: Artistry Cam / {path}", needClient: "Primero escriba o elija un cliente", needArea: "Elija el área",
+      hasOne: "{base} ya tiene un proyecto de {area}.", hasMany: "{base} ya tiene {n} proyectos de {area}.", addTo: "Agregar a {folder}",
+      pickNone: "Ningún cliente coincide.", pickEmpty: "La lista está vacía.", pickNeedSetup: "Primero configure la conexión de la lista de clientes en Ajustes.",
+      pickLoading: "Cargando clientes…", nClients: "{n} clientes", pickOffline: "Sin conexión: mostrando la lista guardada.", pickFail: "No se pudo cargar la lista de clientes.",
+      noCamera: "Este navegador no puede abrir la cámara", camDenied: "El permiso de cámara está desactivado para esta app", camFail: "No se pudo abrir la cámara",
+      nInProject: "({n} en el proyecto)", saveN: "Guardar ({n})", shotFail: "No se pudo guardar esa foto",
+      savedToast: "Guardado · {photos}", allInDrive: "todo en Google Drive", notSaved: "sin guardar todavía",
+      started: "comenzado {date}", drivePathLabel: "Drive: Artistry Cam / {path}", noPhotos: "Todavía no hay fotos.", waitingTitle: "Por subir",
+      photoLoadFail: "No se pudo cargar esta foto", photoNeedDrive: "Conecte Google Drive para ver las fotos subidas",
+      deleteNeedDrive: "Conecte Google Drive en Ajustes para borrar las fotos subidas",
+      confirmDelete: "¿Borrar el proyecto {title}, {photos}?", confirmDeleteDrive: " La carpeta de Drive va a la Papelera de Google Drive (se guarda 30 días).",
+      deleting: "Borrando…", deleted: "Proyecto borrado", deleteFail: "No se pudo borrar: {err}",
+      fileWillBe: "Archivo: {name}", jpegWillBe: "Archivos JPEG: {name} - Photo 01.jpg …",
+      noPhotosExport: "No hay fotos en este proyecto", gettingPhoto: "Obteniendo foto {i} de {n}…", makingPdf: "Creando el PDF…",
+      jpegReady: "{n} archivos JPEG listos", exportFail: "Falló la exportación: {err}", exportNeedDrive: "Conecte Google Drive para exportar las fotos subidas",
+      noProjects: "Todavía no hay proyectos. Toque Nuevas Fotos para empezar uno.", nWaiting: "{n} por subir", allAreas: "Todas las áreas",
+      listOffline: "Sin conexión: mostrando los proyectos de este teléfono.", listNoDrive: "Google Drive no conectado: mostrando los proyectos de este teléfono.",
+      checkingDrive: "Revisando Google Drive…", upToDate: "Al día con Google Drive.", listDriveFail: "No se pudo conectar con Google Drive: mostrando los proyectos de este teléfono.",
+      lastTry: "último intento: {err}", storageOn: "almacenamiento protegido activado", storageOff: "almacenamiento protegido desactivado",
+      driveConnected: "Conectado (toque Probar para revisar)", driveNotYet: "Todavía no conectado. Las fotos esperan en este teléfono hasta configurarlo.",
+      sheetSaved: "Conexión de lista de clientes guardada", sheetOk: "Lista de clientes: conectada", sheetLabel: "Lista de clientes", driveLabel: "Google Drive", driveOk: "Google Drive: conectado",
+      wrongKey: "clave incorrecta", couldNotConnect: "no se pudo conectar", driveNeedUrl: "Pegue la URL de Drive (y configure la clave de la lista de clientes)",
+      driveNotConnectedYet: "Google Drive todavía no está conectado", uploading: "Subiendo…",
+      lostN: "{n} sin copia en este teléfono", lostTile: "Foto perdida en este teléfono y no está en Drive", remove: "Quitar",
+      thumbFail: "No se pudo cargar la vista previa", confirmRemoveLost: "Esta foto se perdió en este teléfono y nunca llegó a Google Drive, así que no se puede subir. ¿Quitarla de este proyecto?", lostRemoved: "Foto quitada"
+    }
+  };
+  function fmtT(s, vars) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? vars[k] : m; }); }
+  function t(key, vars) {
+    var table = UI[settings.lang] || UI.en, v = table[key];
+    if (v == null) v = UI.en[key];
+    return v == null ? key : fmtT(v, vars);
+  }
+  function isEs() { return settings.lang === "es"; }
+  function photosText(n) { return n + " " + t(n === 1 ? "photo1" : "photoN"); }
+  function areaLabel(a) { return a ? t("a_" + a) : t("noArea"); }
+  function applyTheme() {
+    var light = settings.theme === "light";
+    document.body.classList.toggle("light", light);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", light ? "#355e3b" : "#000000");
+  }
+  function applyStaticText() {
+    document.documentElement.lang = isEs() ? "es" : "en";
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
+    var bar = $("as-update-bar"); bar.setAttribute("aria-label", t("updateReady"));
+  }
 
   /* ---------------- sound: click on buttons, coin on Save (same files and rule as Estimates) ---------------- */
   var audioCtx = null, buffers = { click: null, coin: null }, soundsLoaded = false;
@@ -48,8 +175,8 @@
     var snd = b.getAttribute("data-sound"); if (snd === "none") return;
     playSound(snd || "click");
   });
-  function updateMuteUi() { $("mute-btn").classList.toggle("is-muted", muted()); $("mute-btn").setAttribute("aria-pressed", muted() ? "true" : "false"); }
-  $("mute-btn").addEventListener("click", function () { settings.sound = muted() ? "on" : "off"; saveSettings(); updateMuteUi(); renderSettings(); playSound("click"); });
+  function updateMuteUi() { $("mute-btn").classList.toggle("is-muted", muted()); $("mute-btn").setAttribute("aria-pressed", muted() ? "true" : "false"); $("mute-btn").setAttribute("aria-label", muted() ? t("unmuteAria") : t("muteAria")); }
+  $("mute-btn").addEventListener("click", function () { settings.sound = muted() ? "on" : "off"; saveSettings(); updateMuteUi(); renderSettingsSegs(); playSound("click"); });
 
   /* ---------------- toast / busy / confirm ---------------- */
   var toastTimer = null;
@@ -58,11 +185,11 @@
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove("show"); }, 3200);
   }
-  function busy(msg) { $("busy-text").textContent = msg || "Working…"; $("busy").classList.remove("hidden"); }
+  function busy(msg) { $("busy-text").textContent = msg || t("working"); $("busy").classList.remove("hidden"); }
   function unbusy() { $("busy").classList.add("hidden"); }
   function confirmBox(msg, okText) {
     return new Promise(function (res) {
-      $("confirm-msg").textContent = msg; $("confirm-ok").textContent = okText || "OK";
+      $("confirm-msg").textContent = msg; $("confirm-ok").textContent = okText || t("ok");
       $("confirm").classList.remove("hidden");
       function done(v) { $("confirm").classList.add("hidden"); $("confirm-ok").onclick = $("confirm-cancel").onclick = null; res(v); }
       $("confirm-ok").onclick = function () { done(true); };
@@ -73,7 +200,7 @@
   /* ---------------- projects (one per client folder + area) ---------------- */
   function loadProjects() { var l = readJson(PROJECTS_KEY, []); return Array.isArray(l) ? l : []; }
   var projects = loadProjects();
-  function saveProjects() { if (!writeJson(PROJECTS_KEY, projects)) toast("Could not save on this phone (storage full?)", true); }
+  function saveProjects() { var ok = writeJson(PROJECTS_KEY, projects); if (!ok) toast(t("saveFail"), true); return ok; }
   function findProject(id) { return projects.filter(function (p) { return p.id === id; })[0] || null; }
   /* Every job is its own project: "<Client> - <Street> - <Area> - <YYYY-MM-DD>" (+ " (2)" if that name is taken). */
   function knownFolderNames() {
@@ -110,7 +237,7 @@
     projects.unshift(p); saveProjects();
     return p;
   }
-  function projectTitle(p) { return (p.client || p.folder) + " – " + (p.area || "No area") + (p.created ? " – " + fmtDate(p.created) : ""); }
+  function projectTitle(p) { return (p.client || p.folder) + " – " + areaLabel(p.area) + (p.created ? " – " + fmtDate(p.created) : ""); }
   function projectBytes(p) { return p.photos.reduce(function (a, x) { return a + (+x.size || 0); }, 0); }
 
   /* ---------------- Drive + upload queue ---------------- */
@@ -122,19 +249,37 @@
   }, {
     onUploaded: function (it, res) {
       var p = findProject(it.projectId);
-      if (p) {
-        p.folderId = res.folderId || p.folderId;
-        p.photos.forEach(function (x) { if (x.id === it.id) { x.driveId = res.fileId; x.size = res.size || x.size; } });
-        saveProjects();
-      }
+      if (!p) return true; // project was deleted meanwhile: nothing left to remember
+      p.folderId = res.folderId || p.folderId;
+      var ph = p.photos.filter(function (x) { return x.id === it.id; })[0] ||
+        p.photos.filter(function (x) { return !x.driveId && x.name === it.name; })[0];
+      if (!ph) { ph = { id: it.id, name: it.name, size: it.size, w: it.w, h: it.h, taken: it.taken, driveId: "" }; p.photos.push(ph); }
+      ph.driveId = res.fileId; ph.size = res.size || ph.size;
+      if (!saveProjects()) { ph.driveId = ""; return false; } // keep the phone copy; retried later (Drive skips the duplicate)
+      // drop a duplicate entry that the Drive list may have added earlier for this same file
+      var before = p.photos.length;
+      p.photos = p.photos.filter(function (x) { return x === ph || !(String(x.id).indexOf("d-") === 0 && x.driveId === res.fileId); });
+      if (p.photos.length !== before) saveProjects();
+      return true;
     },
     onChange: function () { refreshBadge(); }
   });
-  var waiting = 0, lastError = "";
+  var waiting = 0, lastError = "", lostIds = {};
+  /* Photos not in Drive yet whose phone copy is gone from the upload queue (cannot upload; shown as an error tile). */
+  function lostPhotos() {
+    return queue.list().then(function (l) {
+      var inQueue = {}; l.forEach(function (x) { inQueue[x.id] = 1; });
+      var out = [];
+      projects.forEach(function (p) { if (p.remote) return; p.photos.forEach(function (ph) { if (!ph.driveId && !inQueue[ph.id] && String(ph.id).indexOf("d-") !== 0) out.push({ p: p, ph: ph }); }); });
+      return { queued: l.length, lost: out };
+    });
+  }
   function refreshBadge() {
-    return queue.count().then(function (n) {
+    return lostPhotos().then(function (c) {
+      var n = c.queued + c.lost.length;
+      lostIds = {}; c.lost.forEach(function (x) { lostIds[x.ph.id] = 1; });
       waiting = n;
-      var txt = n ? (n + " waiting to upload" + (drive.ready() ? "" : " · Drive not connected")) : "";
+      var txt = n ? (t("waitingUpload", { n: n }) + (drive.ready() ? "" : " · " + t("driveNotConnected"))) : "";
       ["up-badge", "start-badge"].forEach(function (id) { var el = $(id); el.textContent = txt; el.classList.toggle("hidden", !n); });
       if (curProject && !$("view-project").classList.contains("hidden")) renderProjectMeta();
       if (!$("view-settings").classList.contains("hidden")) renderStorage();
@@ -179,10 +324,10 @@
   $("start-badge").addEventListener("click", function () { renderSettings(); show("view-settings"); });
 
   /* ---------------- new photos: client + area ---------------- */
-  var pickedClientId = "", chosenArea = "";
+  var pickedClientId = "", chosenArea = "", chooseInfo = null;
   function renderAreaChips() {
     $("area-chips").innerHTML = AREAS.map(function (a) {
-      return '<button type="button" class="chip' + (a === chosenArea ? " on" : "") + '" data-area="' + escapeHtml(a) + '">' + escapeHtml(a) + "</button>";
+      return '<button type="button" class="chip' + (a === chosenArea ? " on" : "") + '" data-area="' + escapeHtml(a) + '">' + escapeHtml(areaLabel(a)) + "</button>";
     }).join("");
   }
   $("area-chips").addEventListener("click", function (e) {
@@ -192,23 +337,24 @@
   function renderNew() { renderAreaChips(); updateFolderHint(); }
   function updateFolderHint() {
     var c = $("client").value.trim(), area = chosenArea || "<Area>";
-    $("folder-hint").textContent = c ? "New project folder: Artistry Cam / " + D.drivePath(area, S.projectFolderName(c, $("street").value, area, new Date())).join(" / ") : "";
+    $("folder-hint").textContent = c ? t("newFolder", { path: D.drivePath(area, S.projectFolderName(c, $("street").value, area, new Date())).join(" / ") }) : "";
   }
   ["client", "street"].forEach(function (id) { $(id).addEventListener("input", function () { if (id === "client") pickedClientId = ""; updateFolderHint(); }); });
   $("area-chips").addEventListener("click", updateFolderHint);
   $("open-camera").addEventListener("click", function () {
     var client = $("client").value.trim();
-    if (!client) { $("client").classList.add("need"); $("client").focus(); toast("Type or pick a client first", true); return; }
-    if (!chosenArea) { $("area-chips").classList.add("need"); toast("Pick the area", true); return; }
+    if (!client) { $("client").classList.add("need"); $("client").focus(); toast(t("needClient"), true); return; }
+    if (!chosenArea) { $("area-chips").classList.add("need"); toast(t("needArea"), true); return; }
     $("client").classList.remove("need");
     var street = $("street").value, area = chosenArea, cid = pickedClientId;
     var list = existingProjects(client, street, area);
     if (!list.length) { curProject = newProject(client, street, area, cid); openCamera(); return; }
     // Ask: add to one of this client's projects for this area, or start a new one.
-    $("choose-msg").textContent = S.folderName(client, street) + " already has " + (list.length === 1 ? "a " + area + " project" : list.length + " " + area + " projects") + ".";
+    chooseInfo = { base: S.folderName(client, street), area: area, n: list.length };
+    $("choose-msg").textContent = list.length === 1 ? t("hasOne", { base: chooseInfo.base, area: areaLabel(area) }) : t("hasMany", { base: chooseInfo.base, n: list.length, area: areaLabel(area) });
     $("choose-list").innerHTML = list.map(function (p, i) {
       var n = p.remote ? p.count : p.photos.length;
-      return '<button type="button" class="ghost choose-item" data-i="' + i + '">Add to ' + escapeHtml(p.folder) + '<span class="pr-meta">' + n + (n === 1 ? " photo" : " photos") + "</span></button>";
+      return '<button type="button" class="ghost choose-item" data-i="' + i + '">' + escapeHtml(t("addTo", { folder: p.folder })) + '<span class="pr-meta">' + photosText(n) + "</span></button>";
     }).join("");
     $("choose").classList.remove("hidden");
     $("choose-list").onclick = function (e) {
@@ -237,7 +383,7 @@
     var q = norm($("pick-search").value).trim();
     var items = pickList.slice().reverse().filter(function (c) { return !q || norm(c.name).indexOf(q) >= 0 || norm(c.street).indexOf(q) >= 0 || norm(c.city).indexOf(q) >= 0; });
     var box = $("pick-list");
-    if (!items.length) { box.innerHTML = '<p class="empty">' + (pickList.length ? "No client matches." : "The list is empty.") + "</p>"; return; }
+    if (!items.length) { box.innerHTML = '<p class="empty">' + (pickList.length ? t("pickNone") : t("pickEmpty")) + "</p>"; return; }
     box.innerHTML = items.map(function (c) {
       var line2 = [c.street, [c.city, c.state, c.zip].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
       return '<button type="button" class="pick-item" data-pick="' + escapeHtml(c.id) + '"><span class="pn">' + escapeHtml(c.name) + '</span><span class="pa">' + escapeHtml(line2) + "</span></button>";
@@ -247,12 +393,12 @@
     var panel = $("pick-panel"), status = $("pick-status");
     panel.classList.remove("hidden"); $("pick-search").value = "";
     var c = sharedConn();
-    if (!c.url || !c.key) { status.className = "hint warn"; status.textContent = "Set up the client list connection in Settings first."; $("pick-list").innerHTML = ""; return; }
+    if (!c.url || !c.key) { status.className = "hint warn"; status.textContent = t("pickNeedSetup"); $("pick-list").innerHTML = ""; return; }
     var cache = readJson(CLIENTS_KEY, null);
     pickList = cache && cache.clients || []; renderPickList();
-    status.className = "hint"; status.textContent = "Loading clients…";
-    fetchClients().then(function (l) { pickList = l; status.textContent = l.length + " clients"; renderPickList(); },
-      function () { status.className = "hint warn"; status.textContent = cache ? "Offline: showing the saved list." : "Could not load the client list."; });
+    status.className = "hint"; status.textContent = t("pickLoading");
+    fetchClients().then(function (l) { pickList = l; status.textContent = t("nClients", { n: l.length }); renderPickList(); },
+      function () { status.className = "hint warn"; status.textContent = cache ? t("pickOffline") : t("pickFail"); });
   });
   $("pick-search").addEventListener("input", renderPickList);
   $("pick-close").addEventListener("click", function () { $("pick-panel").classList.add("hidden"); });
@@ -267,7 +413,7 @@
   var stream = null, curProject = null, shotChain = Promise.resolve(), sessionShots = 0, lastStamp = "", stampN = 0;
   var stripUrls = [];
   function openCamera() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("This browser cannot open the camera", true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast(t("noCamera"), true); return; }
     askPersist();
     sessionShots = 0; stripUrls.forEach(URL.revokeObjectURL); stripUrls = [];
     $("cam-strip").innerHTML = ""; renderCamCount();
@@ -275,7 +421,7 @@
     $("cam").classList.remove("hidden"); document.body.classList.add("cam-open");
     navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 4096 }, height: { ideal: 3072 } } })
       .then(function (s) { stream = s; var v = $("cam-video"); v.srcObject = s; return v.play(); })
-      .catch(function (e) { toast(e && e.name === "NotAllowedError" ? "Camera permission is off for this app" : "Could not open the camera", true); closeCamera(false); });
+      .catch(function (e) { toast(t(e && e.name === "NotAllowedError" ? "camDenied" : "camFail"), true); closeCamera(false); });
   }
   function stopCamera() {
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
@@ -289,8 +435,8 @@
   }
   function renderCamCount() {
     var total = curProject ? curProject.photos.length : 0;
-    $("cam-count").textContent = sessionShots + (sessionShots === 1 ? " photo" : " photos") + (total > sessionShots ? " (" + total + " in project)" : "");
-    $("cam-done").textContent = sessionShots ? "Save (" + sessionShots + ")" : "Close";
+    $("cam-count").textContent = photosText(sessionShots) + (total > sessionShots ? " " + t("nInProject", { n: total }) : "");
+    $("cam-done").textContent = sessionShots ? t("saveN", { n: sessionShots }) : t("close");
   }
   function nextName(p) {
     var d = new Date(), st = S.stamp(d);
@@ -319,7 +465,7 @@
           $("cam-strip").appendChild(im); $("cam-strip").scrollLeft = 1e6;
           renderCamCount(); scheduleFlush(1500);
         });
-      }).catch(function () { sessionShots--; renderCamCount(); toast("That photo could not be saved", true); });
+      }).catch(function () { sessionShots--; renderCamCount(); toast(t("shotFail"), true); });
     });
   });
   $("cam-done").addEventListener("click", function () {
@@ -337,7 +483,7 @@
     playSound("coin");
     queue.list().then(function (l) {
       var w = l.filter(function (x) { return x.projectId === p.id; }).length;
-      toast("Saved · " + p.photos.length + " photos" + (w ? " · " + w + " waiting to upload" : " · all in Google Drive"));
+      toast(t("savedToast", { photos: photosText(p.photos.length) }) + (w ? " · " + t("waitingUpload", { n: w }) : " · " + t("allInDrive")));
     });
   }
   $("save-btn").addEventListener("click", function () { if (curProject && !curProject.remote) saveProject(curProject); });
@@ -347,26 +493,46 @@
   function renderProjectMeta() {
     var p = curProject; if (!p) return;
     queue.list().then(function (l) {
+      var inQueue = {}; l.forEach(function (x) { inQueue[x.id] = 1; });
       var w = l.filter(function (x) { return x.projectId === p.id; }).length;
+      var lost = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && !inQueue[x.id] && String(x.id).indexOf("d-") !== 0; }).length;
       var n = p.remote ? p.count : p.photos.length, bytes = p.remote ? p.bytes : projectBytes(p);
-      $("proj-meta").textContent = n + (n === 1 ? " photo" : " photos") + " · " + S.fmtBytes(bytes) + (w ? " · " + w + " waiting to upload" : "") + (p.savedAt || p.remote ? "" : " · not saved yet");
+      $("proj-meta").textContent = photosText(n) + " · " + S.fmtBytes(bytes) + (w ? " · " + t("waitingUpload", { n: w }) : "") + (lost ? " · " + t("lostN", { n: lost }) : "") + (p.savedAt || p.remote ? "" : " · " + t("notSaved"));
     });
   }
+  /* Phone copy of a photo that is not marked as uploaded. If the phone copy is gone, look the photo up in its
+     Drive folder by file name; when it is there, link it (the Drive copy is the real one) and use that. */
+  function localOrDrive(ph, fromDrive) {
+    return queue.get(ph.id).then(function (it) { return it && it.blob ? it.blob : null; }, function () { return null; }).then(function (b) {
+      if (b) return b;
+      var p = projectOfPhoto(ph);
+      if (!p || !p.folderId || !drive.ready() || !navigator.onLine) throw new Error("missing");
+      return drive.list(p.folderId).then(function (files) {
+        reconcileDriveFiles(p, files);
+        if (!ph.driveId) throw new Error("missing");
+        if (curProject === p && !$("view-project").classList.contains("hidden")) { renderProjectMeta(); drawGrid(); }
+        return fromDrive(ph.driveId);
+      });
+    });
+  }
+  function projectOfPhoto(ph) {
+    return projects.filter(function (p) { return p.photos.indexOf(ph) >= 0; })[0] || (curProject && curProject.photos.indexOf(ph) >= 0 ? curProject : null);
+  }
   function photoBlob(ph) {
-    if (!ph.driveId) return queue.get(ph.id).then(function (it) { if (!it) throw new Error("missing"); return it.blob; });
+    if (!ph.driveId) return localOrDrive(ph, function (id) { return drive.photo(id); });
     return drive.photo(ph.driveId);
   }
   function thumbUrl(ph) {
     var k = ph.driveId || ph.id;
     if (thumbCache[k]) return Promise.resolve(thumbCache[k]);
-    var pr = ph.driveId ? drive.thumb(ph.driveId) : queue.get(ph.id).then(function (it) { if (!it) throw new Error("missing"); return it.blob; });
-    return pr.then(function (b) { thumbCache[k] = URL.createObjectURL(b); return thumbCache[k]; });
+    var pr = ph.driveId ? drive.thumb(ph.driveId) : localOrDrive(ph, function (id) { return drive.thumb(id); });
+    return pr.then(function (b) { var u = URL.createObjectURL(b); thumbCache[ph.driveId || ph.id] = u; return u; });
   }
   function renderProject() {
     var p = curProject; if (!p) return;
     $("proj-title").textContent = p.client || p.base || p.folder;
-    $("proj-area").textContent = (p.area || "No area") + (p.created ? " · started " + fmtDate(p.created) : "");
-    $("proj-path").textContent = "Drive: Artistry Cam / " + (p.path || []).join(" / ");
+    $("proj-area").textContent = areaLabel(p.area) + (p.created ? " · " + t("started", { date: fmtDate(p.created) }) : "");
+    $("proj-path").textContent = t("drivePathLabel", { path: (p.path || []).join(" / ") });
     $("save-card").classList.toggle("hidden", !!p.remote);
     $("more-btn").classList.toggle("hidden", !!p.remote);
     $("export-result").classList.add("hidden");
@@ -376,36 +542,91 @@
     if (p.folderId && drive.ready() && navigator.onLine) {
       drive.list(p.folderId).then(function (files) {
         if (curProject !== p) return;
-        var known = {}; p.photos.forEach(function (x) { if (x.driveId) known[x.driveId] = 1; });
-        var added = 0;
-        files.forEach(function (f) { if (!known[f.id]) { p.photos.push({ id: "d-" + f.id, name: f.name, size: f.size, taken: f.created, driveId: f.id }); added++; } });
+        var added = reconcileDriveFiles(p, files);
         if (p.remote) { p.count = p.photos.length; p.bytes = projectBytes(p); }
         else if (added) saveProjects();
         if (added) { renderProjectMeta(); drawGrid(); }
+        refreshBadge();
       }).catch(function () {});
     }
+  }
+  /* Match the Drive folder's files to this project's photos.
+     A photo taken here that has no Drive id yet but whose file name is already in Drive (Drive saved it but the
+     answer never reached the phone, or its id was not recorded) is linked to that Drive file instead of being
+     added a second time, and its phone copy can then go. Other Drive files not listed yet are added. */
+  function reconcileDriveFiles(p, files) {
+    var changed = 0, byId = {}, byName = {};
+    p.photos.forEach(function (x) { if (x.driveId) byId[x.driveId] = 1; });
+    p.photos.forEach(function (x) { if (!x.driveId && x.name) byName[x.name] = x; });
+    var linked = [];
+    files.forEach(function (f) {
+      if (byId[f.id]) return;
+      var local = byName[f.name];
+      if (local) {
+        local.driveId = f.id; local.size = f.size || local.size; byId[f.id] = 1; delete byName[f.name]; linked.push(local.id); changed++;
+        return;
+      }
+      p.photos.push({ id: "d-" + f.id, name: f.name, size: f.size, taken: f.created, driveId: f.id }); byId[f.id] = 1; changed++;
+    });
+    if (changed && !p.remote && !saveProjects()) return changed;
+    linked.forEach(function (id) { queue.get(id).then(function (it) { if (it) queue.drop(id); }).catch(function () {}); });
+    return changed;
   }
   function drawGrid() {
     var p = curProject, grid = $("proj-grid");
     var list = p.photos.slice().sort(function (a, b) { return a.taken < b.taken ? -1 : 1; });
-    if (!list.length) { grid.innerHTML = '<p class="empty">No photos yet.</p>'; return; }
+    if (!list.length) { grid.innerHTML = '<p class="empty">' + escapeHtml(t("noPhotos")) + '</p>'; return; }
     grid.innerHTML = list.map(function (ph, i) {
-      return '<button type="button" class="ph" data-ph="' + escapeHtml(ph.id) + '"><img alt=""><span class="ph-n">' + (i + 1) + "</span>" + (ph.driveId ? "" : '<span class="ph-q" title="Waiting to upload">⬆</span>') + "</button>";
+      return '<button type="button" class="ph" data-ph="' + escapeHtml(ph.id) + '"><img alt=""><span class="ph-n">' + (i + 1) + "</span>" + (ph.driveId ? "" : '<span class="ph-q" title="' + escapeHtml(t("waitingTitle")) + '">⬆</span>') + "</button>";
     }).join("");
     var i = 0, els = grid.querySelectorAll("[data-ph]");
     function nextThumb() {
       if (i >= list.length) return;
       var ph = list[i], el = els[i]; i++;
-      thumbUrl(ph).then(function (u) { var im = el.querySelector("img"); if (im) im.src = u; }, function () { el.classList.add("ph-missing"); }).then(nextThumb);
+      thumbUrl(ph).then(function (u) { var im = el.querySelector("img"); if (im) im.src = u; }, function () {
+        el.classList.add("ph-missing");
+        if (!ph.driveId && lostIds[ph.id] && !el.querySelector(".ph-lost")) {
+          var d = document.createElement("span"); d.className = "ph-lost";
+          d.innerHTML = '<span class="ph-lost-t">' + escapeHtml(t("lostTile")) + '</span><span class="ph-lost-b" role="button">' + escapeHtml(t("remove")) + "</span>";
+          el.appendChild(d);
+        } else if (!el.querySelector(".ph-lost")) {
+          var d2 = document.createElement("span"); d2.className = "ph-lost"; d2.innerHTML = '<span class="ph-lost-t">' + escapeHtml(t("thumbFail")) + "</span>";
+          el.appendChild(d2);
+        }
+      }).then(nextThumb);
     }
     nextThumb(); nextThumb(); nextThumb();
+    // lostIds may not be known yet on first draw: refresh it, and redraw if a lost photo was not labelled
+    lostPhotos().then(function (c) {
+      var ids = {}; c.lost.forEach(function (x) { lostIds[x.ph.id] = 1; ids[x.ph.id] = 1; });
+      var need = grid.querySelectorAll(".ph-missing");
+      for (var k = 0; k < need.length; k++) { var id = need[k].getAttribute("data-ph"); if (ids[id] && !need[k].querySelector(".ph-lost-b")) { if (curProject === p) drawGrid(); break; } }
+    });
+  }
+  function removeLostPhoto(ph) {
+    var p = curProject; if (!p) return;
+    confirmBox(t("confirmRemoveLost"), t("remove")).then(function (ok) {
+      if (!ok) return;
+      p.photos = p.photos.filter(function (x) { return x.id !== ph.id; }); saveProjects();
+      queue.get(ph.id).then(function (it) { if (it) return queue.drop(ph.id); }).catch(function () {}).then(function () {
+        toast(t("lostRemoved")); renderProject(); refreshBadge();
+      });
+    });
   }
   $("proj-grid").addEventListener("click", function (e) {
+    var rb = e.target.closest(".ph-lost-b");
+    if (rb) {
+      var tile = rb.closest("[data-ph]");
+      var lph = curProject && curProject.photos.filter(function (x) { return x.id === tile.getAttribute("data-ph"); })[0];
+      if (lph) removeLostPhoto(lph);
+      return;
+    }
     var b = e.target.closest("[data-ph]"); if (!b) return;
+    if (b.classList.contains("ph-missing") && !b.querySelector("img[src]")) return;
     var ph = curProject.photos.filter(function (x) { return x.id === b.getAttribute("data-ph"); })[0]; if (!ph) return;
     $("viewer").classList.remove("hidden"); $("viewer-img").removeAttribute("src"); $("viewer-name").textContent = ph.name;
     photoBlob(ph).then(function (bl) { var u = URL.createObjectURL(bl); $("viewer-img").src = u; $("viewer-img").onload = function () { setTimeout(function () { URL.revokeObjectURL(u); }, 1000); }; },
-      function () { toast(drive.ready() ? "Could not load this photo" : "Connect Google Drive to view uploaded photos", true); });
+      function () { toast(t(drive.ready() ? "photoLoadFail" : "photoNeedDrive"), true); });
   });
   $("viewer").addEventListener("click", function () { $("viewer").classList.add("hidden"); });
   $("more-btn").addEventListener("click", function () { if (curProject) openCamera(); });
@@ -415,10 +636,10 @@
     var p = curProject; if (!p) return;
     var n = p.remote ? p.count : p.photos.length;
     var onDrive = p.remote || p.photos.some(function (x) { return x.driveId; }) || !!p.folderId;
-    if (onDrive && !drive.ready()) { toast("Connect Google Drive in Settings to delete uploaded photos", true); return; }
-    confirmBox("Delete " + projectTitle(p) + " project, " + n + (n === 1 ? " photo" : " photos") + "?" + (onDrive ? " The Drive folder goes to Google Drive's Trash (kept 30 days)." : ""), "Delete").then(function (ok) {
+    if (onDrive && !drive.ready()) { toast(t("deleteNeedDrive"), true); return; }
+    confirmBox(t("confirmDelete", { title: projectTitle(p), photos: photosText(n) }) + (onDrive ? t("confirmDeleteDrive") : ""), t("delete")).then(function (ok) {
       if (!ok) return;
-      busy("Deleting…");
+      busy(t("deleting"));
       paused = true; // no uploads into this folder while it is being trashed
       queue.idle().then(function () {
         return onDrive && p.folderId ? drive.trash(p.folderId) : null;
@@ -427,9 +648,9 @@
       }).then(function () {
         projects = projects.filter(function (x) { return x.id !== p.id; }); saveProjects();
         driveProjects = driveProjects.filter(function (x) { return x.folderId !== p.folderId; });
-        curProject = null; unbusy(); toast("Project deleted"); renderProjects(); show("view-projects");
+        curProject = null; unbusy(); toast(t("deleted")); renderProjects(); show("view-projects");
       }).catch(function (e) {
-        unbusy(); toast("Could not delete: " + (e && e.message || e), true);
+        unbusy(); toast(t("deleteFail", { err: e && e.message || e }), true);
       }).then(function () { paused = false; scheduleFlush(); refreshBadge(); });
     });
   });
@@ -439,30 +660,30 @@
   function renderExportSeg() {
     document.querySelectorAll("[data-export]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-value") === exportFormat); });
     var base = exportBase(curProject);
-    $("export-name").textContent = curProject ? (exportFormat === "pdf" ? "File: " + base + ".pdf" : "JPEG files: " + base + " - Photo 01.jpg …") : "";
+    $("export-name").textContent = curProject ? (exportFormat === "pdf" ? t("fileWillBe", { name: base + ".pdf" }) : t("jpegWillBe", { name: base })) : "";
   }
   document.querySelectorAll("[data-export]").forEach(function (b) {
     b.addEventListener("click", function () { exportFormat = b.getAttribute("data-value"); settings.exportFormat = exportFormat; saveSettings(); renderExportSeg(); });
   });
   function exportBase(p) { return p ? "Artistry Pavers Photos - " + p.folder : ""; }
-  function fmtDate(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
-  function fmtTime(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+  function fmtDate(iso, en) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(!en && isEs() ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }); }
+  function fmtTime(iso, en) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString(!en && isEs() ? "es-US" : "en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
   async function buildExport(p) {
     var list = p.photos.slice().sort(function (a, b) { return a.taken < b.taken ? -1 : 1; });
-    if (!list.length) throw new Error("No photos in this project");
+    if (!list.length) throw new Error(t("noPhotosExport"));
     var blobs = [];
     for (var i = 0; i < list.length; i++) {
-      busy("Getting photo " + (i + 1) + " of " + list.length + "…");
+      busy(t("gettingPhoto", { i: i + 1, n: list.length }));
       blobs.push(await photoBlob(list[i]));
     }
     var base = exportBase(p);
     if (exportFormat === "jpeg") {
       return blobs.map(function (b, i) { return new File([b], base + " - Photo " + (i < 9 ? "0" : "") + (i + 1) + ".jpg", { type: "image/jpeg" }); });
     }
-    busy("Making the PDF…");
+    busy(t("makingPdf"));
     var photos = [];
-    for (var j = 0; j < blobs.length; j++) photos.push({ bytes: new Uint8Array(await blobs[j].arrayBuffer()), label: (j + 1) + ". " + (p.area || "") + " · " + fmtTime(list[j].taken) });
-    var dates = list.map(function (x) { return fmtDate(x.taken); }).filter(Boolean);
+    for (var j = 0; j < blobs.length; j++) photos.push({ bytes: new Uint8Array(await blobs[j].arrayBuffer()), label: (j + 1) + ". " + (p.area || "") + " · " + fmtTime(list[j].taken, true) });
+    var dates = list.map(function (x) { return fmtDate(x.taken, true); }).filter(Boolean);
     var date = dates[0] === dates[dates.length - 1] ? dates[0] : dates[0] + " – " + dates[dates.length - 1];
     var bytes = await window.CamPdf.buildProjectPdf(window.PDFLib, { title: base, client: (p.client || p.base || p.folder) + (p.area ? "  ·  " + p.area : ""), street: p.street, date: date, photos: photos });
     return [new File([bytes], base + ".pdf", { type: "application/pdf" })];
@@ -485,16 +706,16 @@
     var p = curProject; if (!p) return;
     buildExport(p).then(function (files) {
       unbusy(); lastFiles = files;
-      $("export-result-text").textContent = files.length === 1 ? files[0].name : files.length + " JPEG files ready";
+      $("export-result-text").textContent = files.length === 1 ? files[0].name : t("jpegReady", { n: files.length });
       $("export-result").classList.remove("hidden");
       return shareFiles(files);
-    }).catch(function (e) { unbusy(); toast(drive.ready() || !navigator.onLine ? "Export failed: " + (e && e.message || e) : "Connect Google Drive to export uploaded photos", true); });
+    }).catch(function (e) { unbusy(); toast(drive.ready() || !navigator.onLine ? t("exportFail", { err: e && e.message || e }) : t("exportNeedDrive"), true); });
   });
   $("share-again").addEventListener("click", function () { if (lastFiles) shareFiles(lastFiles); });
   $("download-again").addEventListener("click", function () { if (lastFiles) downloadFiles(lastFiles); });
 
   /* ---------------- project list (photo count + size) ---------------- */
-  var driveProjects = [];
+  var driveProjects = [], projStatus = "";
   function renderProjects() {
     var box = $("proj-list");
     var known = {};
@@ -508,12 +729,12 @@
     var filt = $("area-filter").value;
     if (filt) rows = rows.filter(function (p) { return p.area === filt; });
     rows.sort(function (a, b) { return (a.updated || "") < (b.updated || "") ? 1 : -1; });
-    if (!rows.length) { box.innerHTML = '<p class="empty">No projects yet. Tap New Photos to start one.</p>'; return; }
+    if (!rows.length) { box.innerHTML = '<p class="empty">' + escapeHtml(t("noProjects")) + '</p>'; return; }
     box.innerHTML = rows.map(function (p) {
       var n = p.remote ? p.count : p.photos.length, bytes = p.remote ? p.bytes : projectBytes(p);
       var local = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId; }).length;
-      return '<button type="button" class="proj-row" data-proj="' + escapeHtml(p.id) + '"><span class="pr-name">' + escapeHtml(p.client || p.folder) + '</span><span class="pr-area">' + escapeHtml((p.area || "") + (p.created ? " · started " + fmtDate(p.created) : "")) + '</span><span class="pr-meta">' +
-        n + (n === 1 ? " photo" : " photos") + " · " + S.fmtBytes(bytes) + (local ? " · " + local + " waiting" : "") + (p.updated ? " · " + escapeHtml(fmtDate(p.updated)) : "") + "</span></button>";
+      return '<button type="button" class="proj-row" data-proj="' + escapeHtml(p.id) + '"><span class="pr-name">' + escapeHtml(p.client || p.folder) + '</span><span class="pr-area">' + escapeHtml((p.area ? areaLabel(p.area) : "") + (p.created ? " · " + t("started", { date: fmtDate(p.created) }) : "")) + '</span><span class="pr-meta">' +
+        photosText(n) + " · " + S.fmtBytes(bytes) + (local ? " · " + t("nWaiting", { n: local }) : "") + (p.updated ? " · " + escapeHtml(fmtDate(p.updated)) : "") + "</span></button>";
     }).join("");
     box._rows = rows;
   }
@@ -523,49 +744,53 @@
     curProject = p; renderProject(); renderExportSeg(); show("view-project");
   });
   $("refresh-projects").addEventListener("click", loadDriveProjects);
-  $("area-filter").innerHTML = '<option value="">All areas</option>' + AREAS.map(function (x) { return '<option>' + escapeHtml(x) + "</option>"; }).join("");
+  function renderAreaFilter() {
+    var sel = $("area-filter"), v = sel.value;
+    sel.innerHTML = '<option value="">' + escapeHtml(t("allAreas")) + '</option>' + AREAS.map(function (x) { return '<option value="' + escapeHtml(x) + '">' + escapeHtml(areaLabel(x)) + "</option>"; }).join("");
+    sel.value = v;
+  }
+  renderAreaFilter();
   $("area-filter").addEventListener("change", renderProjects);
   function loadDriveProjects() {
-    if (!drive.ready() || !navigator.onLine) { $("proj-status").textContent = drive.ready() ? "Offline: showing projects on this phone." : "Google Drive not connected: showing projects on this phone."; return; }
-    $("proj-status").textContent = "Checking Google Drive…";
-    drive.projects().then(function (l) { driveProjects = l; $("proj-status").textContent = "Up to date with Google Drive."; renderProjects(); },
-      function () { $("proj-status").textContent = "Could not reach Google Drive: showing projects on this phone."; });
+    if (!drive.ready() || !navigator.onLine) { projStatus = drive.ready() ? "listOffline" : "listNoDrive"; $("proj-status").textContent = t(projStatus); return; }
+    projStatus = "checkingDrive"; $("proj-status").textContent = t(projStatus);
+    drive.projects().then(function (l) { driveProjects = l; projStatus = "upToDate"; $("proj-status").textContent = t(projStatus); renderProjects(); },
+      function () { projStatus = "listDriveFail"; $("proj-status").textContent = t(projStatus); });
   }
   $("go-projects").addEventListener("click", loadDriveProjects);
 
   /* ---------------- settings ---------------- */
   function renderStorage() {
     var el = $("storage-info");
-    var parts = [waiting + " photo" + (waiting === 1 ? "" : "s") + " waiting to upload"];
-    if (lastError && waiting) parts.push("last try: " + lastError);
+    var parts = [t("waitingUpload", { n: waiting })];
+    if (lastError && waiting) parts.push(t("lastTry", { err: lastError }));
     el.textContent = parts.join(" · ");
-    if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (p) { el.textContent += p ? " · protected storage on" : " · protected storage off"; });
+    var base = el.textContent;
+    if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (p) { el.textContent = base + (p ? " · " + t("storageOn") : " · " + t("storageOff")); });
   }
   function renderSettings() {
     var c = sharedConn(), d = readJson(DRIVE_KEY, {}) || {};
     $("sheet-url").value = c.url; $("sheet-key").value = c.key;
     $("drive-url").value = d.url || ""; $("drive-key").value = d.key || "";
-    $("drive-state").textContent = drive.ready() ? "Connected (tap Test to check)" : "Not connected yet. Photos wait on this phone until it is set up.";
-    $("sound-state").textContent = muted() ? "Off" : "On";
+    $("drive-state").textContent = t(drive.ready() ? "driveConnected" : "driveNotYet");
     $("version-label").textContent = "Artistry Cam · " + APP_VERSION;
-    renderStorage();
+    renderStorage(); renderSettingsSegs();
   }
   $("sheet-save").addEventListener("click", function () {
     writeJson(SUITE_CONN_KEY, { url: $("sheet-url").value.trim(), key: $("sheet-key").value.trim() });
-    toast("Client list connection saved"); renderSettings();
+    toast(t("sheetSaved")); renderSettings();
   });
   $("sheet-test").addEventListener("click", function () {
     writeJson(SUITE_CONN_KEY, { url: $("sheet-url").value.trim(), key: $("sheet-key").value.trim() });
-    sheetRequest("ping").then(function () { toast("Client list: connected"); }, function (e) { toast("Client list: " + (e.message === "unauthorized" ? "wrong key" : "could not connect"), true); });
+    sheetRequest("ping").then(function () { toast(t("sheetOk")); }, function (e) { toast(t("sheetLabel") + ": " + t(e.message === "unauthorized" ? "wrongKey" : "couldNotConnect"), true); });
   });
   $("drive-test").addEventListener("click", function () {
     writeJson(DRIVE_KEY, { url: $("drive-url").value.trim(), key: $("drive-key").value.trim() });
     renderSettings(); refreshBadge();
-    if (!drive.ready()) { toast("Paste the Drive URL (and set the client list key)", true); return; }
-    drive.ping().then(function () { toast("Google Drive: connected"); scheduleFlush(0); }, function (e) { toast("Google Drive: " + (e.message === "unauthorized" ? "wrong key" : "could not connect"), true); });
+    if (!drive.ready()) { toast(t("driveNeedUrl"), true); return; }
+    drive.ping().then(function () { toast(t("driveOk")); scheduleFlush(0); }, function (e) { toast(t("driveLabel") + ": " + t(e.message === "unauthorized" ? "wrongKey" : "couldNotConnect"), true); });
   });
-  $("sound-toggle").addEventListener("click", function () { settings.sound = muted() ? "on" : "off"; saveSettings(); updateMuteUi(); renderSettings(); });
-  $("upload-now").addEventListener("click", function () { if (!drive.ready()) { toast("Google Drive is not connected yet", true); return; } toast("Uploading…"); scheduleFlush(0); });
+  $("upload-now").addEventListener("click", function () { if (!drive.ready()) { toast(t("driveNotConnectedYet"), true); return; } toast(t("uploading")); scheduleFlush(0); });
 
   /* ---------------- updates (same rule as Estimates v1.7) ---------------- */
   var pendingUpdate = false;
@@ -585,8 +810,36 @@
     });
   }
 
+  function renderSettingsSegs() {
+    document.querySelectorAll("[data-setting]").forEach(function (b) {
+      var k = b.getAttribute("data-setting"), v = k === "sound" ? (muted() ? "off" : "on") : settings[k];
+      var on = b.getAttribute("data-value") === v;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function applyLanguage() {
+    applyStaticText();
+    renderAreaFilter();
+    if (!$("view-new").classList.contains("hidden")) { renderAreaChips(); updateFolderHint(); if (!$("pick-panel").classList.contains("hidden")) renderPickList(); }
+    if (curProject && !$("view-project").classList.contains("hidden")) renderProject();
+    if (!$("view-projects").classList.contains("hidden")) { renderProjects(); if (projStatus) $("proj-status").textContent = t(projStatus); }
+    if (curProject && !$("cam").classList.contains("hidden")) { $("cam-title").textContent = projectTitle(curProject); renderCamCount(); }
+    if (chooseInfo && !$("choose").classList.contains("hidden")) $("choose-msg").textContent = chooseInfo.n === 1 ? t("hasOne", { base: chooseInfo.base, area: areaLabel(chooseInfo.area) }) : t("hasMany", { base: chooseInfo.base, n: chooseInfo.n, area: areaLabel(chooseInfo.area) });
+    refreshBadge();
+    renderSettings();
+  }
+  $("view-settings").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-setting]"); if (!b) return;
+    var k = b.getAttribute("data-setting");
+    settings[k] = b.getAttribute("data-value"); saveSettings();
+    if (k === "theme") applyTheme();
+    if (k === "lang") applyLanguage();
+    if (k === "sound") updateMuteUi();
+    renderSettingsSegs();
+  });
+
   /* ---------------- start ---------------- */
   $("start-version").textContent = APP_VERSION;
-  updateMuteUi(); renderExportSeg(); askPersist(); refreshBadge(); scheduleFlush(1000);
+  applyTheme(); applyLanguage(); updateMuteUi(); renderExportSeg(); askPersist(); refreshBadge(); scheduleFlush(1000);
   window.__ac = { queue: queue, drive: drive, projects: function () { return projects; }, version: APP_VERSION, drivePath: D.drivePath };
 })();

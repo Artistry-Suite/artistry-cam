@@ -57,6 +57,10 @@
       item.tries = item.tries || 0;
       return adapter.put(item).then(function () { changed(); return item; });
     }
+    function isItemError(e) {
+      var m = String(e && (e.code || e.message) || e);
+      return !/failed to fetch|networkerror|load failed|abort|timeout|http-5\d\d|http-429|not-connected|offline/i.test(m);
+    }
     function list() { return adapter.all().then(function (l) { return l.sort(function (a, b) { return a.seq - b.seq; }); }); }
     function count() { return adapter.all().then(function (l) { return l.length; }); }
     function flush() {
@@ -73,15 +77,20 @@
           try {
             var res = await drive.upload({ path: it.path, folder: it.folder, name: it.name, mime: it.mime || "image/jpeg", blob: it.blob, area: it.area || "", taken: it.taken });
             if (!res || !res.fileId) throw new Error("no-confirmation");
-            if (hooks.onUploaded) await hooks.onUploaded(it, res);
-            await adapter.del(it.id); // only now: Drive confirmed the file
+            // Record the Drive id on the project first. The phone copy is removed only once that is saved,
+            // so a photo can never be left with no local copy and no Drive id.
+            var kept = hooks.onUploaded ? await hooks.onUploaded(it, res) : true;
+            if (kept === false) throw new Error("not-recorded");
+            await adapter.del(it.id); // only now: Drive confirmed the file and the project remembers its id
             done++;
             changed();
           } catch (e) {
             failed++; error = e;
             it.tries = (it.tries || 0) + 1; it.lastError = String(e && e.message || e); it.lastTry = new Date().toISOString();
-            if (await adapter.get(it.id)) await adapter.put(it);
-            break; // stop this run; the app retries later (online event / timer)
+            if (await adapter.get(it.id)) await adapter.put(it); // kept on the phone for the next try
+            // Keep going with the other photos: one photo that fails must not hold up the ones behind it.
+            // Only a connection-level failure stops this run (no point trying the rest while offline).
+            if (!isItemError(e)) break; // the app retries later (online event / timer)
           }
         }
         changed();
@@ -95,7 +104,8 @@
         return Promise.all(l.filter(function (x) { return x.projectId === projectId; }).map(function (x) { return adapter.del(x.id); }));
       }).then(changed);
     }
-    return { add: add, list: list, count: count, flush: flush, idle: idle, removeProject: removeProject, get: adapter.get };
+    function drop(id) { return idle().then(function () { return adapter.del(id); }).then(changed); }
+    return { add: add, list: list, count: count, flush: flush, idle: idle, removeProject: removeProject, get: adapter.get, drop: drop };
   }
 
   /* ---------- naming (same rule as Artistry Estimates fileBase) ---------- */

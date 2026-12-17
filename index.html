@@ -19,13 +19,14 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="on-start">
+  <script>try { var _s = JSON.parse(localStorage.getItem("ac-settings") || "{}") || {}; if (_s.theme === "light") document.body.classList.add("light"); if (_s.lang === "es") document.documentElement.lang = "es"; } catch (e) {}</script>
   <div id="app" aria-hidden="true">
   <header>
-    <button type="button" class="icon-btn" id="home-btn" aria-label="Home">
+    <button type="button" class="icon-btn" id="home-btn" data-i18n-aria="home" aria-label="Home">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
     </button>
     <div class="brand"><img src="icons/icon-192.png" alt="" width="40" height="40"><span>ARTISTRY <b>CAM</b></span></div>
-    <button type="button" class="icon-btn mute" id="mute-btn" aria-pressed="false" aria-label="Mute sounds" data-sound="none">
+    <button type="button" class="icon-btn mute" id="mute-btn" aria-pressed="false" data-i18n-aria="muteAria" aria-label="Mute sounds" data-sound="none">
       <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
       <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v4h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z"/></svg>
     </button>
@@ -35,28 +36,28 @@
   <!-- ===================== NEW PHOTOS ===================== -->
   <div id="view-new" class="view hidden">
     <section class="s">
-      <h2>Client</h2>
-      <button type="button" class="ghost pick" id="pick-btn">Pick client from list</button>
+      <h2 data-i18n="client">Client</h2>
+      <button type="button" class="ghost pick" id="pick-btn" data-i18n="pickClient">Pick client from list</button>
       <div id="pick-panel" class="pick-panel hidden">
-        <input class="field" id="pick-search" type="search" autocomplete="off" autocapitalize="off" placeholder="Search by name or street">
+        <input class="field" id="pick-search" type="search" autocomplete="off" autocapitalize="off" placeholder="Search by name or street" data-i18n-ph="pickSearchPh">
         <p class="hint" id="pick-status"></p>
         <div id="pick-list" class="pick-list"></div>
-        <button type="button" class="ghost small" id="pick-close">Close</button>
+        <button type="button" class="ghost small" id="pick-close" data-i18n="close">Close</button>
       </div>
-      <label class="lbl second" for="client">Client Name</label>
-      <input class="field" id="client" type="text" autocomplete="off" autocapitalize="words" placeholder="e.g. John Smith">
-      <label class="lbl second" for="street">Street</label>
-      <input class="field" id="street" type="text" autocomplete="off" autocapitalize="words" placeholder="e.g. 123 Green Ave">
-      <p class="hint">Number and street only. Each job gets its own Drive folder: Client - Street - Area - date.</p>
+      <label class="lbl second" for="client" data-i18n="clientName">Client Name</label>
+      <input class="field" id="client" type="text" autocomplete="off" autocapitalize="words" placeholder="e.g. John Smith" data-i18n-ph="clientPh">
+      <label class="lbl second" for="street" data-i18n="street">Street</label>
+      <input class="field" id="street" type="text" autocomplete="off" autocapitalize="words" placeholder="e.g. 123 Green Ave" data-i18n-ph="streetPh">
+      <p class="hint" data-i18n="streetHint">Number and street only. Each job gets its own Drive folder: Client - Street - Area - date.</p>
     </section>
     <section class="s">
-      <h2>Area</h2>
+      <h2 data-i18n="area">Area</h2>
       <div class="chips" id="area-chips"></div>
       <p class="hint" id="folder-hint"></p>
     </section>
     <section class="s">
-      <button type="button" class="primary" id="open-camera">Open Camera</button>
-      <p class="hint">Tap the shutter once per photo, 10 to 15 is plenty. Photos never go to your phone's gallery; they upload to Google Drive and the phone copy is removed once Drive has it.</p>
+      <button type="button" class="primary" id="open-camera" data-i18n="openCamera">Open Camera</button>
+      <p class="hint" data-i18n="camHint">Tap the shutter once per photo, 10 to 15 is plenty. Photos never go to your phone's gallery; they upload to Google Drive and the phone copy is removed once Drive has it.</p>
     </section>
   </div>
 
@@ -68,71 +69,89 @@
       <p class="hint" id="proj-meta"></p>
       <p class="hint" id="proj-path"></p>
       <div class="photo-grid cam-grid" id="proj-grid"></div>
-      <button type="button" class="ghost" id="more-btn">Take More Photos</button>
+      <button type="button" class="ghost" id="more-btn" data-i18n="morePhotos">Take More Photos</button>
     </section>
     <section class="s">
-      <h2>Export</h2>
-      <p class="t-sm">Format</p>
+      <h2 data-i18n="exportTitle">Export</h2>
+      <p class="t-sm" data-i18n="format">Format</p>
       <div role="group">
         <button type="button" class="seg" data-export="format" data-value="pdf">PDF</button>
         <button type="button" class="seg" data-export="format" data-value="jpeg">JPEG</button>
       </div>
       <p class="hint" id="export-name"></p>
-      <button type="button" class="primary" id="export-btn">Create &amp; Share</button>
+      <button type="button" class="primary" id="export-btn" data-i18n="exportBtn">Create &amp; Share</button>
       <div id="export-result" class="result hidden">
         <p id="export-result-text"></p>
         <div class="row tight">
-          <button type="button" class="primary" id="share-again">Share</button>
-          <button type="button" class="ghost" id="download-again">Download</button>
+          <button type="button" class="primary" id="share-again" data-i18n="share">Share</button>
+          <button type="button" class="ghost" id="download-again" data-i18n="download">Download</button>
         </div>
       </div>
     </section>
     <section class="s" id="save-card">
-      <h2>Save</h2>
-      <button type="button" class="primary" id="save-btn" data-sound="none">Save Project</button>
+      <h2 data-i18n="saveTitle">Save</h2>
+      <button type="button" class="primary" id="save-btn" data-sound="none" data-i18n="saveProject">Save Project</button>
     </section>
     <section class="s">
-      <button type="button" class="ghost danger" id="delete-btn">Delete Project</button>
-      <p class="hint">Moves the project's Drive folder to Google Drive's Trash (kept 30 days), then removes it here.</p>
+      <button type="button" class="ghost danger" id="delete-btn" data-i18n="deleteProject">Delete Project</button>
+      <p class="hint" data-i18n="deleteHint">Moves the project's Drive folder to Google Drive's Trash (kept 30 days), then removes it here.</p>
     </section>
   </div>
 
   <!-- ===================== PROJECTS ===================== -->
   <div id="view-projects" class="view hidden">
     <section class="s">
-      <h2>Projects</h2>
-      <select class="field" id="area-filter" aria-label="Area"></select>
+      <h2 data-i18n="projects">Projects</h2>
+      <select class="field" id="area-filter" data-i18n-aria="area" aria-label="Area"></select>
       <p class="hint" id="proj-status"></p>
       <div id="proj-list"></div>
-      <button type="button" class="ghost small" id="refresh-projects">Refresh from Google Drive</button>
+      <button type="button" class="ghost small" id="refresh-projects" data-i18n="refreshDrive">Refresh from Google Drive</button>
     </section>
   </div>
 
   <!-- ===================== SETTINGS ===================== -->
   <div id="view-settings" class="view hidden">
     <section class="s">
-      <h2>Google Drive connection</h2>
+      <h2 data-i18n="settings">Settings</h2>
+      <div class="set-row">
+        <p class="t" data-i18n="language">Language</p>
+        <p class="d" data-i18n="languageD">Changes the app's buttons and menus.</p>
+        <button type="button" class="seg" data-setting="lang" data-value="en">English</button>
+        <button type="button" class="seg" data-setting="lang" data-value="es">Español</button>
+      </div>
+      <div class="set-row">
+        <p class="t" data-i18n="appearance">Appearance</p>
+        <button type="button" class="seg" data-setting="theme" data-value="dark" data-i18n="dark">Dark</button>
+        <button type="button" class="seg" data-setting="theme" data-value="light" data-i18n="light">Light</button>
+      </div>
+      <div class="set-row">
+        <p class="t" data-i18n="sound">Sound</p>
+        <button type="button" class="seg" data-setting="sound" data-value="on" data-i18n="on">On</button>
+        <button type="button" class="seg" data-setting="sound" data-value="off" data-i18n="off">Off</button>
+      </div>
+    </section>
+    <section class="s">
+      <h2 data-i18n="driveTitle">Google Drive connection</h2>
       <p class="hint" id="drive-state"></p>
-      <label class="lbl" for="drive-url">Drive script URL</label>
+      <label class="lbl" for="drive-url" data-i18n="driveUrl">Drive script URL</label>
       <input class="field" id="drive-url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
-      <label class="lbl second" for="drive-key">Private key (leave empty to use the client list key)</label>
-      <input class="field" id="drive-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Same key as the client list">
-      <button type="button" class="primary" id="drive-test">Save &amp; Test connection</button>
+      <label class="lbl second" for="drive-key" data-i18n="driveKey">Private key (leave empty to use the client list key)</label>
+      <input class="field" id="drive-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Same key as the client list" data-i18n-ph="driveKeyPh">
+      <button type="button" class="primary" id="drive-test" data-i18n="saveTest">Save &amp; Test connection</button>
       <p class="hint" id="storage-info"></p>
-      <button type="button" class="ghost small" id="upload-now">Upload now</button>
+      <button type="button" class="ghost small" id="upload-now" data-i18n="uploadNow">Upload now</button>
     </section>
     <section class="s">
-      <h2>Client list connection</h2>
-      <p class="hint">Lets you pick clients from your Artistry Suite Data sheet. Shared with other Artistry apps on this device.</p>
-      <label class="lbl" for="sheet-url">Connection URL</label>
+      <h2 data-i18n="sheetTitle">Client list connection</h2>
+      <p class="hint" data-i18n="sheetD">Lets you pick clients from your Artistry Suite Data sheet. Shared with other Artistry apps on this device.</p>
+      <label class="lbl" for="sheet-url" data-i18n="sheetUrl">Connection URL</label>
       <input class="field" id="sheet-url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
-      <label class="lbl second" for="sheet-key">Private key</label>
-      <input class="field" id="sheet-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
-      <button type="button" class="primary" id="sheet-test">Save &amp; Test connection</button>
-      <button type="button" class="ghost small" id="sheet-save">Save</button>
+      <label class="lbl second" for="sheet-key" data-i18n="sheetKey">Private key</label>
+      <input class="field" id="sheet-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key" data-i18n-ph="sheetKeyPh">
+      <button type="button" class="primary" id="sheet-test" data-i18n="saveTest">Save &amp; Test connection</button>
+      <button type="button" class="ghost small" id="sheet-save" data-i18n="save">Save</button>
     </section>
     <section class="s">
-      <div class="set-row"><span class="t">Sounds</span><button type="button" class="ghost small" id="sound-toggle"><span id="sound-state">On</span></button></div>
       <p class="version" id="version-label"></p>
     </section>
   </div>
@@ -145,8 +164,8 @@
     <div class="cam-top"><span id="cam-title"></span><span id="cam-count"></span></div>
     <div class="cam-strip" id="cam-strip"></div>
     <div class="cam-bar">
-      <button type="button" class="cam-side" id="cam-cancel" data-sound="none">Back</button>
-      <button type="button" class="cam-shutter" id="cam-shutter" aria-label="Take photo"></button>
+      <button type="button" class="cam-side" id="cam-cancel" data-sound="none" data-i18n="back">Back</button>
+      <button type="button" class="cam-shutter" id="cam-shutter" data-i18n-aria="takePhoto" aria-label="Take photo"></button>
       <button type="button" class="cam-side gold" id="cam-done" data-sound="none">Close</button>
     </div>
   </div>
@@ -209,15 +228,15 @@
     <div class="start-btns">
       <button type="button" class="big" id="go-new" data-sound="none">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
-        <span>New Photos</span>
+        <span data-i18n="newPhotos">New Photos</span>
       </button>
       <button type="button" class="big alt" id="go-projects" data-sound="none">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-        <span>Projects</span>
+        <span data-i18n="projects">Projects</span>
       </button>
       <button type="button" class="big alt" id="go-settings" data-sound="none">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.5 7.5 0 0 0 .06-.94 7.5 7.5 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
-        <span>Settings</span>
+        <span data-i18n="settings">Settings</span>
       </button>
     </div>
     <p class="start-version" id="start-version">v1.0</p>
@@ -226,21 +245,21 @@
   <div id="confirm" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
     <div class="modal-card">
       <p class="modal-msg" id="confirm-msg"></p>
-      <button type="button" class="ghost modal-discard" id="confirm-ok">OK</button>
-      <button type="button" class="ghost" id="confirm-cancel">Cancel</button>
+      <button type="button" class="ghost modal-discard" id="confirm-ok" data-i18n="ok">OK</button>
+      <button type="button" class="ghost" id="confirm-cancel" data-i18n="cancel">Cancel</button>
     </div>
   </div>
   <div id="choose" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="choose-msg">
     <div class="modal-card">
       <p class="modal-msg" id="choose-msg"></p>
       <div id="choose-list"></div>
-      <button type="button" class="primary" id="choose-new">Start a New Project</button>
-      <button type="button" class="ghost" id="choose-cancel">Cancel</button>
+      <button type="button" class="primary" id="choose-new" data-i18n="startNew">Start a New Project</button>
+      <button type="button" class="ghost" id="choose-cancel" data-i18n="cancel">Cancel</button>
     </div>
   </div>
   <div id="busy" class="hidden"><div class="spinner"></div><p id="busy-text">Working…</p></div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <button type="button" id="as-update-bar" class="hidden">New version ready, tap to refresh</button>
+  <button type="button" id="as-update-bar" class="hidden" data-i18n="updateReady">New version ready, tap to refresh</button>
 
   <script src="vendor/pdf-lib.min.js"></script>
   <script src="store.js"></script>
