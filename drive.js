@@ -86,7 +86,7 @@
       replace: function (id, blob) {
         return blob.arrayBuffer().then(function (buf) {
           return post({ action: "replace", id: id, mime: blob.type || "image/jpeg", data: b64FromBuffer(buf) });
-        }).then(function (j) { return { fileId: j.fileId || id, size: j.size }; });
+        }).then(function (j) { return { fileId: j.fileId || id, size: j.size, replacedByNew: !!j.replacedByNew }; });
       }
     };
   }

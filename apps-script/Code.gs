@@ -177,24 +177,46 @@ function replace_(p) {
   lock.waitLock(30000);
   try {
     var bytes = Utilities.base64Decode(String(p.data));
-    // Overwrite the contents in place through the Drive API (same file id, same name, nothing trashed).
-    var resp;
+    // 1) Try to overwrite the contents in place through the Drive API (same file id, same name, nothing trashed).
+    //    This needs the script.external_request permission, which may not be authorized.
+    var why = '';
     try {
-      resp = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(file.getId()) + '?uploadType=media&supportsAllDrives=true', {
-      method: 'patch',
-      contentType: String(p.mime || 'image/jpeg'),
-      payload: Utilities.newBlob(bytes, String(p.mime || 'image/jpeg'), file.getName()).getBytes(),
-      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
-      muteHttpExceptions: true
+      var resp = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(file.getId()) + '?uploadType=media&supportsAllDrives=true', {
+        method: 'patch',
+        contentType: String(p.mime || 'image/jpeg'),
+        payload: Utilities.newBlob(bytes, String(p.mime || 'image/jpeg'), file.getName()).getBytes(),
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+        muteHttpExceptions: true
       });
+      if (resp.getResponseCode() === 200) return { ok: true, fileId: file.getId(), size: bytes.length };
+      why = 'replace_failed_' + resp.getResponseCode();
     } catch (err) {
-      // Most often: appsscript.json lists oauthScopes without script.external_request, so UrlFetchApp is not allowed.
-      var msg = String(err && err.message || err);
-      if (/external_request|UrlFetchApp|permission|permiso/i.test(msg)) return { ok: false, error: 'replace_no_permission ' + msg.slice(0, 200) };
-      return { ok: false, error: 'replace_error ' + msg.slice(0, 200) };
+      why = 'replace_error ' + String(err && err.message || err).slice(0, 120);
     }
-    if (resp.getResponseCode() !== 200) return { ok: false, error: 'replace_failed_' + resp.getResponseCode() + ' ' + resp.getContentText().slice(0, 200) };
-    return { ok: true, fileId: file.getId(), size: bytes.length };
+    // 2) Fallback (v1.7): save the edited photo as a new file with the same name in the same folder (DriveApp only,
+    //    no extra permission), check it, and only then move the old file to Drive's Trash (kept 30 days, never deleted).
+    var parents = file.getParents();
+    if (!parents.hasNext()) return { ok: false, error: 'replace_no_folder ' + why };
+    var folder = parents.next();
+    var blob = Utilities.newBlob(bytes, String(p.mime || 'image/jpeg'), file.getName());
+    var nf = null;
+    try {
+      nf = folder.createFile(blob);
+      try { nf.setDescription(file.getDescription() || ''); } catch (d) {}
+      if (!nf || !nf.getId() || nf.getId() === file.getId()) throw new Error('not_created');
+    } catch (err2) {
+      // Old file untouched.
+      try { if (nf && nf.getId() !== file.getId()) nf.setTrashed(true); } catch (d2) {}
+      return { ok: false, error: 'replace_new_failed ' + String(err2 && err2.message || err2).slice(0, 120) + ' (' + why + ')' };
+    }
+    try {
+      file.setTrashed(true);
+    } catch (err3) {
+      // Could not retire the old file: move the new one to Trash so nothing is duplicated; the old file stays.
+      try { nf.setTrashed(true); } catch (d3) {}
+      return { ok: false, error: 'replace_trash_failed ' + String(err3 && err3.message || err3).slice(0, 120) };
+    }
+    return { ok: true, fileId: nf.getId(), oldFileId: file.getId(), replacedByNew: true, size: bytes.length };
   } finally { lock.releaseLock(); }
 }
 

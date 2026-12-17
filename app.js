@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.6 (preview)";
+  var APP_VERSION = "v1.7 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -62,7 +62,7 @@
       color_black: "Black",
       color_gold: "Gold",
       color_green: "Green", color_blue: "Blue",
-      markupHint: "One finger draws. Two fingers zoom and move the photo. Drag text or an arrow to move it.",
+      markupHint: "One finger draws. Drag text or an arrow to move it. Two fingers on a text label turn and resize it; elsewhere they zoom the photo.",
       discardMarkup: "Discard this markup?",
       markupSavedLocal: "Markup saved on this phone",
       markupSavedDrive: "Markup saved to Google Drive",
@@ -162,7 +162,7 @@
       color_black: "Negro",
       color_gold: "Dorado",
       color_green: "Verde", color_blue: "Azul",
-      markupHint: "Un dedo dibuja. Dos dedos acercan y mueven la foto. Arrastre el texto o una flecha para moverlos.",
+      markupHint: "Un dedo dibuja. Arrastre el texto o una flecha para moverlos. Dos dedos sobre un texto lo giran y cambian su tamaño; en otro lugar acercan la foto.",
       discardMarkup: "¿Descartar estas marcas?",
       markupSavedLocal: "Marcas guardadas en este teléfono",
       markupSavedDrive: "Marcas guardadas en Google Drive",
@@ -984,6 +984,14 @@
   function replaceOnDrive(ph, p, nb, edited) {
     if (!drive.ready() || !navigator.onLine) return Promise.reject(new Error("offline-drive"));
     return drive.replace(ph.driveId, nb).then(function (res) {
+      // v1.7: the script may have saved the edit as a new file (same name) and trashed the old one: follow the new id.
+      if (res.fileId && res.fileId !== ph.driveId) {
+        var oldId = ph.driveId;
+        if (thumbCache[oldId]) { URL.revokeObjectURL(thumbCache[oldId]); delete thumbCache[oldId]; }
+        rotAdapter.del(oldId).catch(function () {}); delete rotMem[oldId];
+        ph.driveId = res.fileId;
+        if (String(ph.id).indexOf('d-') === 0) ph.id = 'd-' + res.fileId;
+      }
       ph.size = res.size || nb.size; if (!p.remote) saveProjects();
       return blobDims(nb).then(function (d) { ph.w = d.w; ph.h = d.h; return rotPut(ph, nb, d.w, d.h, edited); });
     }).then(function () {
@@ -1298,20 +1306,38 @@
         g.closePath(); g.fill();
       }
     } else if (s.type === "text") {
-      var fs = Math.max(14, s.width * Math.max(W, H) * 5.2);
+      var fs = mkTextFs(s, W, H), b = mkTextBox(s);
       g.font = "700 " + fs + "px -apple-system, Roboto, sans-serif"; g.textBaseline = "top";
       g.lineWidth = Math.max(2, fs / 7); g.strokeStyle = s.color === "#111111" ? "#ffffff" : "rgba(0,0,0,.75)";
-      g.strokeText(s.text, s.x, s.y); g.fillText(s.text, s.x, s.y);
+      if (s.rot || (s.ts && s.ts !== 1)) {
+        // v1.7: rotated / resized label: (x, y) stays the unrotated top-left; draw around the center
+        g.translate(s.x + b.w0 / 2, s.y + b.h0 / 2); g.rotate(s.rot || 0);
+        g.strokeText(s.text, -b.w / 2, -b.h / 2); g.fillText(s.text, -b.w / 2, -b.h / 2);
+      } else { g.strokeText(s.text, s.x, s.y); g.fillText(s.text, s.x, s.y); }
+      if (mk.xform && mk.xform.s === s) { // show a frame while two fingers turn / resize it
+        g.lineWidth = Math.max(2, Math.max(W, H) / 400); g.strokeStyle = "rgba(232,195,122,.95)"; g.setLineDash([fs / 3, fs / 4]);
+        if (!(s.rot || (s.ts && s.ts !== 1))) { g.translate(s.x + b.w0 / 2, s.y + b.h0 / 2); }
+        g.strokeRect(-b.w / 2 - fs * 0.2, -b.h / 2 - fs * 0.15, b.w + fs * 0.4, b.h + fs * 0.3);
+      }
     }
     g.restore();
   }
   /* v1.6: text labels (and arrows) can be dragged. Undo steps back adds and moves. */
   function mkHist() { if (!mk.hist) mk.hist = []; return mk.hist; }
   function mkPush(shape) { mk.shapes.push(shape); mkHist().push({ kind: "add" }); }
+  function mkTextFs(s, W, H) { return Math.max(14, s.width * Math.max(W, H) * 5.2) * (s.ts || 1); }
+  /* Box of a text label: x,y = unrotated top-left, w0/h0 = unscaled size, w/h = scaled size. */
   function mkTextBox(s) {
-    var c = mkCanvas(), g = c.getContext("2d"), fs = Math.max(14, s.width * Math.max(c.width, c.height) * 5.2);
-    g.save(); g.font = "700 " + fs + "px -apple-system, Roboto, sans-serif"; var w = g.measureText(s.text).width; g.restore();
-    return { x: s.x, y: s.y, w: w, h: fs * 1.2 };
+    var c = mkCanvas(), g = c.getContext("2d"), fs0 = Math.max(14, s.width * Math.max(c.width, c.height) * 5.2), k = s.ts || 1;
+    g.save(); g.font = "700 " + fs0 + "px -apple-system, Roboto, sans-serif"; var w0 = g.measureText(s.text).width; g.restore();
+    var h0 = fs0 * 1.2;
+    return { x: s.x, y: s.y, w0: w0, h0: h0, w: w0 * k, h: h0 * k };
+  }
+  function mkTextHit(s, p, tol) {
+    var b = mkTextBox(s), cx = s.x + b.w0 / 2, cy = s.y + b.h0 / 2, r = -(s.rot || 0);
+    var dx = p.x - cx, dy = p.y - cy;
+    var lx = dx * Math.cos(r) - dy * Math.sin(r), ly = dx * Math.sin(r) + dy * Math.cos(r);
+    return Math.abs(lx) <= b.w / 2 + tol && Math.abs(ly) <= b.h / 2 + tol;
   }
   function mkSegDist(px, py, x1, y1, x2, y2) {
     var dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
@@ -1324,8 +1350,7 @@
     for (var i = mk.shapes.length - 1; i >= 0; i--) {
       var s = mk.shapes[i];
       if (s.type === "text") {
-        var b = mkTextBox(s);
-        if (p.x >= b.x - tol && p.x <= b.x + b.w + tol && p.y >= b.y - tol && p.y <= b.y + b.h + tol) return s;
+        if (mkTextHit(s, p, tol)) return s;
       } else if (s.type === "arrow") {
         var lw = Math.max(2, s.width * Math.max(c.width, c.height));
         if (mkSegDist(p.x, p.y, s.x1, s.y1, s.x2, s.y2) <= tol + lw) return s;
@@ -1358,7 +1383,7 @@
   function mkNote(msg) { var el = $("mk-note"); el.textContent = msg; el.classList.add("show"); setTimeout(function () { el.classList.remove("show"); }, 8000); }
   function openMarkup() {
     var ph = vw.list[vw.idx]; if (!ph || vw.rotating) return;
-    mk.ph = ph; mk.shapes = []; mk.hist = []; mk.drag = null; mk.cur = null; mk.scale = 1; mk.tx = 0; mk.ty = 0; mk.textAt = null; mk.saving = false;
+    mk.ph = ph; mk.shapes = []; mk.hist = []; mk.drag = null; mk.xform = null; mk.cur = null; mk.scale = 1; mk.tx = 0; mk.ty = 0; mk.textAt = null; mk.saving = false;
     $("mk-text-entry").classList.add("hidden");
     $("mk-busy").classList.remove("hidden");
     $("markup").classList.remove("hidden");
@@ -1441,7 +1466,21 @@
         else if (mk.tool === "text") { mk.textStart = p; drawing = true; }
       } else if (n === 2) {
         // second finger: cancel the stroke in progress, pinch zoom / move instead
-        if (mk.drag) { mkRestore(mk.drag); mk.drag = null; }
+        var q0 = two(), lab = null;
+        if (mk.drag && mk.drag.s.type === "text") lab = mk.drag.s; // one finger was already on a label
+        if (!lab) {
+          var tol2 = mkFingerTol() * 1.5;
+          for (var qi = 0; qi < 2 && !lab; qi++) { var hp = mkPoint(q0[qi]); var hs = mkHitMovable(hp, tol2); if (hs && hs.type === "text") lab = hs; }
+          if (!lab) { var mid = mkPoint({ clientX: (q0[0].x + q0[1].x) / 2, clientY: (q0[0].y + q0[1].y) / 2 }); var ms = mkHitMovable(mid, tol2); if (ms && ms.type === "text") lab = ms; }
+        }
+        if (mk.drag) { if (mk.drag.s !== lab) mkRestore(mk.drag); mk.drag = null; }
+        if (lab) {
+          mk.xform = { s: lab, snap: { x: lab.x, y: lab.y, rot: lab.rot || 0, ts: lab.ts || 1 },
+            d: dist(q0[0], q0[1]), a: Math.atan2(q0[1].y - q0[0].y, q0[1].x - q0[0].x),
+            cx: (q0[0].x + q0[1].x) / 2, cy: (q0[0].y + q0[1].y) / 2, moved: false };
+          mk.cur = null; drawing = false; multi = true; pinch = null; mkRender();
+          return;
+        }
         mk.cur = null; drawing = false; multi = true;
         var q = two(); pinch = { d: dist(q[0], q[1]), scale: mk.scale, cx: (q[0].x + q[1].x) / 2, cy: (q[0].y + q[1].y) / 2, tx: mk.tx, ty: mk.ty };
         mkRender();
@@ -1451,6 +1490,22 @@
       if (!pts[e.pointerId]) return;
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       var n = Object.keys(pts).length;
+      if (n >= 2 && mk.xform) {
+        var qt = two(), xf = mk.xform, s = xf.s, b = mkTextBox(s);
+        var dd = dist(qt[0], qt[1]), aa = Math.atan2(qt[1].y - qt[0].y, qt[1].x - qt[0].x);
+        var da = aa - xf.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        var k0 = xf.snap.ts, k1 = Math.max(0.3, Math.min(6, k0 * (xf.d > 0 ? dd / xf.d : 1)));
+        // keep the label center where it is; also follow the midpoint of the two fingers
+        var c0x = xf.snap.x + b.w0 / 2, c0y = xf.snap.y + b.h0 / 2;
+        var m1 = mkPoint({ clientX: (qt[0].x + qt[1].x) / 2, clientY: (qt[0].y + qt[1].y) / 2 });
+        var m0 = mkPoint({ clientX: xf.cx, clientY: xf.cy });
+        var ncx = c0x + (m1.x - m0.x), ncy = c0y + (m1.y - m0.y);
+        s.ts = k1; s.rot = xf.snap.rot + da;
+        s.x = ncx - b.w0 / 2; s.y = ncy - b.h0 / 2;
+        if (Math.abs(da) > 0.02 || Math.abs(k1 / k0 - 1) > 0.02 || Math.hypot(m1.x - m0.x, m1.y - m0.y) > 3) xf.moved = true;
+        mkRender();
+        return;
+      }
       if (n >= 2 && pinch) {
         var q = two(), d = dist(q[0], q[1]), cx = (q[0].x + q[1].x) / 2, cy = (q[0].y + q[1].y) / 2;
         var ns = Math.min(6, Math.max(1, pinch.scale * (pinch.d > 0 ? d / pinch.d : 1)));
@@ -1480,7 +1535,11 @@
       var n = Object.keys(pts).length;
       if (n > 0) { pinch = null; return; }
       pinch = null;
-      if (multi) { multi = false; drawing = false; mk.cur = null; return; }
+      if (multi) {
+        multi = false; drawing = false; mk.cur = null;
+        if (mk.xform) { var xf2 = mk.xform; mk.xform = null; if (xf2.moved) mkHist().push({ kind: "move", s: xf2.s, snap: xf2.snap }); mkToolsUi(); mkRender(); }
+        return;
+      }
       if (!drawing) return;
       drawing = false;
       if (mk.drag) {
@@ -1498,7 +1557,7 @@
       }
     }
     stage.addEventListener("pointerup", up);
-    stage.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; if (mk.drag) { mkRestore(mk.drag); mk.drag = null; } mk.cur = null; drawing = false; mkRender(); });
+    stage.addEventListener("pointercancel", function (e) { delete pts[e.pointerId]; if (mk.drag) { mkRestore(mk.drag); mk.drag = null; } if (mk.xform) { mkRestore(mk.xform); mk.xform = null; } mk.cur = null; drawing = false; mkRender(); });
     stage.addEventListener("wheel", function (e) { e.preventDefault(); mk.scale = Math.min(6, Math.max(1, mk.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); clampMk(); mkRender(); }, { passive: false });
   })();
 

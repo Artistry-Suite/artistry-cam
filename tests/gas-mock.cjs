@@ -16,7 +16,7 @@ function makeGas() {
       getFiles: () => iter(f.kids().filter(x => x.kind === "file")),
       createFolder: (nm) => folder(nm, f),
       createFile: (blob) => { const x = { id: "X" + (++n), name: blob.name, parents: [f], trashed: false, kind: "file", bytes: blob.bytes, mime: blob.mime, desc: "",
-        getId: () => x.id, getName: () => x.name, getSize: () => x.bytes.length, isTrashed: () => x.trashed, getParents: () => iter(x.parents),
+        getId: () => x.id, getName: () => x.name, getSize: () => x.bytes.length, isTrashed: () => x.trashed, setTrashed: (v) => { x.trashed = v; }, getParents: () => iter(x.parents),
         getDateCreated: () => new Date(), setDescription: (d) => { x.desc = d; }, getDescription: () => x.desc,
         getBlob: () => mkBlob(x.bytes, x.mime), getThumbnail: () => mkBlob(x.bytes.slice(0, 10), "image/png") };
         items.set(x.id, x); return x; } };
