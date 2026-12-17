@@ -178,14 +178,22 @@ function replace_(p) {
   try {
     var bytes = Utilities.base64Decode(String(p.data));
     // Overwrite the contents in place through the Drive API (same file id, same name, nothing trashed).
-    var resp = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(file.getId()) + '?uploadType=media&supportsAllDrives=true', {
+    var resp;
+    try {
+      resp = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(file.getId()) + '?uploadType=media&supportsAllDrives=true', {
       method: 'patch',
       contentType: String(p.mime || 'image/jpeg'),
-      payload: bytes,
+      payload: Utilities.newBlob(bytes, String(p.mime || 'image/jpeg'), file.getName()).getBytes(),
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
       muteHttpExceptions: true
-    });
-    if (resp.getResponseCode() !== 200) return { ok: false, error: 'replace_failed_' + resp.getResponseCode() };
+      });
+    } catch (err) {
+      // Most often: appsscript.json lists oauthScopes without script.external_request, so UrlFetchApp is not allowed.
+      var msg = String(err && err.message || err);
+      if (/external_request|UrlFetchApp|permission|permiso/i.test(msg)) return { ok: false, error: 'replace_no_permission ' + msg.slice(0, 200) };
+      return { ok: false, error: 'replace_error ' + msg.slice(0, 200) };
+    }
+    if (resp.getResponseCode() !== 200) return { ok: false, error: 'replace_failed_' + resp.getResponseCode() + ' ' + resp.getContentText().slice(0, 200) };
     return { ok: true, fileId: file.getId(), size: bytes.length };
   } finally { lock.releaseLock(); }
 }

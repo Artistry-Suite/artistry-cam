@@ -706,7 +706,7 @@ body.cam-open { overflow: hidden; }
 .cam-grid .ph-lost-b { font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--danger); color: var(--danger); background: var(--card); }
 
 /* viewer messages (v1.3): shown inside the viewer, above the photo */
-#viewer-note { position: absolute; left: 50%; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 12px; background: #1f2a22; color: #fff; border: 1px solid var(--accent-2); font-size: 15px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 3; }
+#viewer-note { position: absolute; left: 16px; right: 16px; width: fit-content; margin-left: auto !important; margin-right: auto !important; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 32px); word-break: normal; overflow-wrap: break-word; line-height: 1.35; padding: 10px 16px; border-radius: 12px; background: #1f2a22; color: #fff; border: 1px solid var(--accent-2); font-size: 15px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 3; }
 #viewer-note.show { opacity: 1; }
 #viewer-note.warn { border-color: var(--danger); }
 .viewer-busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); z-index: 2; }

@@ -24,3 +24,6 @@ and it never deletes anything permanently. "Delete project" moves the client fol
 
 To update the script later: paste the new `Code.gs`, then **Deploy → Manage deployments → Edit (pencil) → Version: New
 version → Deploy**. The URL stays the same.
+If `appsscript.json` in this folder changed too, paste it as well (gear → Show "appsscript.json" manifest file in editor) before deploying. If Google asks you to authorize again (for example after a new permission was added), approve it, otherwise Rotate cannot update photos in Drive.
+
+Rotate (v1.4): replacing a photo's contents uses UrlFetchApp. Because appsscript.json lists its permissions explicitly, it must include https://www.googleapis.com/auth/script.external_request as well as the Drive permission. Without it the script answers replace_no_permission and the app says the Drive script is not allowed to update photos yet.

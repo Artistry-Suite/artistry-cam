@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.3 (preview)";
+  var APP_VERSION = "v1.4 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -77,6 +77,7 @@
       rotate: "Rotate", rotated: "Rotated and saved", rotatedQueued: "Rotated · uploads with the new orientation", rotateFail: "Could not rotate: {err}",
       rotateNeedScript: "Rotating photos in Drive needs the updated Artistry Cam Drive script (v1.2). Until then the photo stays as it was.",
       rotateOffline: "Connect to the internet to rotate a photo that is already in Google Drive", rotateBusy: "Rotating…",
+      rotateNeedPermission: "The Drive script is not allowed to update photos yet. Update the Artistry Cam script files (Code.gs and appsscript.json), redeploy a new version, and approve the new permission.",
       thumbFail: "Preview could not load", confirmRemoveLost: "This photo is missing from this phone and never reached Google Drive, so it cannot be uploaded. Remove it from this project?", lostRemoved: "Photo removed"
     },
     es: {
@@ -130,6 +131,7 @@
       rotate: "Girar", rotated: "Girada y guardada", rotatedQueued: "Girada · se sube con la nueva orientación", rotateFail: "No se pudo girar: {err}",
       rotateNeedScript: "Para girar fotos en Drive se necesita el script de Drive de Artistry Cam actualizado (v1.2). Mientras tanto la foto queda como estaba.",
       rotateOffline: "Conéctese a internet para girar una foto que ya está en Google Drive", rotateBusy: "Girando…",
+      rotateNeedPermission: "El script de Drive todavía no tiene permiso para actualizar fotos. Actualice los archivos del script de Artistry Cam (Code.gs y appsscript.json), vuelva a publicar una versión nueva y apruebe el permiso nuevo.",
       thumbFail: "No se pudo cargar la vista previa", confirmRemoveLost: "Esta foto se perdió en este teléfono y nunca llegó a Google Drive, así que no se puede subir. ¿Quitarla de este proyecto?", lostRemoved: "Foto quitada"
     }
   };
@@ -835,6 +837,7 @@
       var m = String(e && e.message || e);
       if (m === "unknown_action") vwNote(t("rotateNeedScript"), true);
       else if (m === "offline-drive") vwNote(t("rotateOffline"), true);
+      else if (/external_request|UrlFetchApp|permission/i.test(m)) vwNote(t("rotateNeedPermission"), true);
       else vwNote(t("rotateFail", { err: m }), true);
     }).then(function () {
       paused = false; vw.rotating = false; $("viewer-rotate").disabled = false; scheduleFlush(500); refreshBadge();
@@ -846,7 +849,7 @@
     var el = $("viewer-note"); if (!el) return;
     el.textContent = msg; el.classList.toggle("warn", !!warn); el.classList.add("show");
     if (vwNoteTimer) clearTimeout(vwNoteTimer);
-    vwNoteTimer = setTimeout(function () { el.classList.remove("show"); }, warn ? 6000 : 3000);
+    vwNoteTimer = setTimeout(function () { el.classList.remove("show"); }, warn ? 12000 : 3000);
   }
   window.__acViewer = { state: function () { return { idx: vw.idx, scale: vw.scale, tx: vw.tx, ty: vw.ty, n: vw.list.length, open: !$("viewer").classList.contains("hidden") }; }, rotate: rotateCurrent };
 
