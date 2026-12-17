@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.2 (preview)";
+  var APP_VERSION = "v1.3 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -524,14 +524,46 @@
   function projectOfPhoto(ph) {
     return projects.filter(function (p) { return p.photos.indexOf(ph) >= 0; })[0] || (curProject && curProject.photos.indexOf(ph) >= 0 ? curProject : null);
   }
+  /* Rotated copies of photos that are in Drive, kept on this phone (IndexedDB "ac-rot") and in memory.
+     Shown instead of the Drive copy until Drive returns a picture with the same orientation, so a rotation
+     is visible right away even if Drive serves the old content for a while. */
+  var rotAdapter = S.idbAdapter("ac-rot"), rotMem = {};
+  function rotKey(ph) { return ph.driveId || ""; }
+  function rotGet(ph) {
+    var k = rotKey(ph); if (!k) return Promise.resolve(null);
+    if (rotMem[k]) return Promise.resolve(rotMem[k]);
+    return rotAdapter.get(k).then(function (r) { if (r && r.blob) { rotMem[k] = r; return r; } return null; }, function () { return null; });
+  }
+  function rotPut(ph, blob, w, h) {
+    var k = rotKey(ph); if (!k) return Promise.resolve();
+    var r = { id: k, blob: blob, w: w, h: h, at: Date.now() }; rotMem[k] = r;
+    return rotAdapter.put(r).catch(function () {});
+  }
+  function rotDrop(ph) { var k = rotKey(ph); delete rotMem[k]; return rotAdapter.del(k).catch(function () {}); }
+  function blobDims(blob) {
+    return createImageBitmap(blob, { imageOrientation: "none" }).then(function (b) { var d = { w: b.width, h: b.height }; if (b.close) b.close(); return d; });
+  }
+  /* Drive copy, unless a rotated copy is kept and Drive still serves the old orientation. */
+  function driveOrRotated(ph, get) {
+    return rotGet(ph).then(function (r) {
+      if (!r) return get(ph.driveId);
+      return get(ph.driveId).then(function (b) {
+        return blobDims(b).then(function (d) {
+          var rotatedPortrait = r.h > r.w, drivePortrait = d.h > d.w;
+          if (r.w === r.h || d.w === d.h || rotatedPortrait === drivePortrait) { rotDrop(ph); return b; } // Drive caught up
+          return r.blob;
+        }, function () { return r.blob; });
+      }, function () { return r.blob; });
+    });
+  }
   function photoBlob(ph) {
-    if (!ph.driveId) return localOrDrive(ph, function (id) { return drive.photo(id); });
-    return drive.photo(ph.driveId);
+    if (!ph.driveId) return localOrDrive(ph, function (id) { return driveOrRotated({ driveId: id }, function (x) { return drive.photo(x); }); });
+    return driveOrRotated(ph, function (id) { return drive.photo(id); });
   }
   function thumbUrl(ph) {
     var k = ph.driveId || ph.id;
     if (thumbCache[k]) return Promise.resolve(thumbCache[k]);
-    var pr = ph.driveId ? drive.thumb(ph.driveId) : localOrDrive(ph, function (id) { return drive.thumb(id); });
+    var pr = ph.driveId ? driveOrRotated(ph, function (id) { return drive.thumb(id); }) : localOrDrive(ph, function (id) { return driveOrRotated({ driveId: id }, function (x) { return drive.thumb(x); }); });
     return pr.then(function (b) { var u = URL.createObjectURL(b); thumbCache[ph.driveId || ph.id] = u; return u; });
   }
   function renderProject() {
@@ -765,14 +797,17 @@
   function replaceOnDrive(ph, p, nb) {
     if (!drive.ready() || !navigator.onLine) return Promise.reject(new Error("offline-drive"));
     return drive.replace(ph.driveId, nb).then(function (res) {
-      ph.size = res.size || nb.size; var w0 = ph.w; ph.w = ph.h; ph.h = w0; if (!p.remote) saveProjects();
-      return "drive";
-    });
+      ph.size = res.size || nb.size; if (!p.remote) saveProjects();
+      return blobDims(nb).then(function (d) { ph.w = d.w; ph.h = d.h; return rotPut(ph, nb, d.w, d.h); });
+    }).then(function () {
+      // confirm by reading the photo back from Drive (best effort; the kept copy covers a stale read)
+      return drive.photo(ph.driveId).then(blobDims).then(function (d) { if (d.w === ph.w && d.h === ph.h) return rotDrop(ph); }, function () {});
+    }).then(function () { return "drive"; });
   }
   function rotateCurrent() {
     var ph = vw.list[vw.idx], p = curProject;
     if (!ph || !p || vw.rotating) return Promise.resolve();
-    vw.rotating = true; $("viewer-rotate").disabled = true; busy(t("rotateBusy"));
+    vw.rotating = true; $("viewer-rotate").disabled = true; $("viewer-busy").classList.remove("hidden");
     paused = true; // no upload of the old orientation while the new one is being saved
     var where = "";
     return queue.idle().then(function () { return photoBlob(ph); }).then(function (bl) { return rotateBlob90(bl); }).then(function (nb) {
@@ -781,7 +816,8 @@
           return queue.replaceBlob(ph.id, nb, { w: ph.h, h: ph.w }).then(function (done) {
             if (!done && ph.driveId) return replaceOnDrive(ph, p, nb).then(function (w) { where = w; });
             if (!done) throw new Error("missing");
-            ph.size = nb.size; var w0 = ph.w; ph.w = ph.h; ph.h = w0; saveProjects(); where = "queue";
+            ph.size = nb.size; saveProjects(); where = "queue";
+            return blobDims(nb).then(function (d) { ph.w = d.w; ph.h = d.h; saveProjects(); });
           });
         }
         if (!ph.driveId) throw new Error("missing");
@@ -790,21 +826,28 @@
       });
     }).then(function () {
       forgetThumbs(ph);
-      unbusy(); playSound("click");
-      toast(t(where === "queue" ? "rotatedQueued" : "rotated"));
+      $("viewer-busy").classList.add("hidden"); playSound("click");
+      vwNote(t(where === "queue" ? "rotatedQueued" : "rotated"));
       vwReset(false); vwShow(true);
       drawGrid(); renderProjectMeta();
     }).catch(function (e) {
-      unbusy();
+      $("viewer-busy").classList.add("hidden");
       var m = String(e && e.message || e);
-      if (m === "unknown_action") toast(t("rotateNeedScript"), true);
-      else if (m === "offline-drive") toast(t("rotateOffline"), true);
-      else toast(t("rotateFail", { err: m }), true);
+      if (m === "unknown_action") vwNote(t("rotateNeedScript"), true);
+      else if (m === "offline-drive") vwNote(t("rotateOffline"), true);
+      else vwNote(t("rotateFail", { err: m }), true);
     }).then(function () {
       paused = false; vw.rotating = false; $("viewer-rotate").disabled = false; scheduleFlush(500); refreshBadge();
     });
   }
   $("viewer-rotate").addEventListener("click", rotateCurrent);
+  var vwNoteTimer = null;
+  function vwNote(msg, warn) {
+    var el = $("viewer-note"); if (!el) return;
+    el.textContent = msg; el.classList.toggle("warn", !!warn); el.classList.add("show");
+    if (vwNoteTimer) clearTimeout(vwNoteTimer);
+    vwNoteTimer = setTimeout(function () { el.classList.remove("show"); }, warn ? 6000 : 3000);
+  }
   window.__acViewer = { state: function () { return { idx: vw.idx, scale: vw.scale, tx: vw.tx, ty: vw.ty, n: vw.list.length, open: !$("viewer").classList.contains("hidden") }; }, rotate: rotateCurrent };
 
   $("more-btn").addEventListener("click", function () { if (curProject) openCamera(); });
