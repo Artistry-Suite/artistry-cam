@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.10 (preview)";
+  var APP_VERSION = "v1.11 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -557,6 +557,59 @@
   /* ---------------- camera: quick capture, never touches the phone gallery ---------------- */
   var stream = null, curProject = null, shotChain = Promise.resolve(), sessionShots = 0, lastStamp = "", stampN = 0;
   var stripUrls = [];
+  /* v1.11: automatic landscape rotation for the in-app camera.
+     The PWA is portrait-locked (manifest orientation "portrait"), so when the phone is turned sideways the
+     screen stays portrait and the camera frames stay portrait: a landscape shot is saved sideways.
+     While the camera is open we watch devicemotion (accelerationIncludingGravity, device axes, not affected by
+     the screen lock) and remember how the phone is physically held. Flat / downward shots (photos of the ground)
+     keep the last known hold, so they do not jitter.
+     Sign convention (W3C / Android Chrome): upright portrait y ~ +9.8.
+       top of phone to the LEFT:  x ~ +9.8  -> sky is on the right edge of the portrait frame -> turn -90 (CCW)
+       top of phone to the RIGHT: x ~ -9.8  -> sky is on the left edge of the portrait frame  -> turn +90 (CW)
+       upside down:               y ~ -9.8  -> turn 180
+     If the browser already delivered landscape frames (video wider than tall) or the screen itself rotated,
+     nothing extra is applied (no double rotation). */
+  var hold = { cur: "portrait", cand: null, n: 0, listening: false };
+  function holdFromMotion(a) {
+    if (!a || a.x == null || a.y == null) return null;
+    var x = a.x, y = a.y, z = a.z || 0;
+    if (Math.abs(z) > 8.0 || Math.hypot(x, y) < 4.5) return null; // flat / pointing down at the ground: keep last
+    if (x > 6.5 && Math.abs(x) > Math.abs(y)) return "left";
+    if (x < -6.5 && Math.abs(x) > Math.abs(y)) return "right";
+    if (y < -6.5 && Math.abs(y) > Math.abs(x)) return "upside";
+    if (y > 6.5 && Math.abs(y) > Math.abs(x)) return "portrait";
+    return null;
+  }
+  function onMotion(e) {
+    var h = holdFromMotion(e.accelerationIncludingGravity);
+    if (!h) return;
+    if (h === hold.cur) { hold.cand = null; hold.n = 0; return; }
+    if (h === hold.cand) hold.n++; else { hold.cand = h; hold.n = 1; }
+    if (hold.n >= 3) { hold.cur = h; hold.cand = null; hold.n = 0; } // a few steady readings before switching
+  }
+  function startHoldWatch() {
+    hold.cur = "portrait"; hold.cand = null; hold.n = 0;
+    if (hold.listening || typeof window.DeviceMotionEvent === "undefined") return;
+    // Listen right away (Android Chrome needs no permission). iOS 13+ only delivers events after
+    // requestPermission is granted, and ignores readings until then, so asking does not hurt Android.
+    if (!$("cam").classList.contains("hidden")) { window.addEventListener("devicemotion", onMotion); hold.listening = true; }
+    try {
+      if (typeof window.DeviceMotionEvent.requestPermission === "function") window.DeviceMotionEvent.requestPermission().catch(function () {});
+    } catch (e) {}
+  }
+  function stopHoldWatch() {
+    if (hold.listening) { window.removeEventListener("devicemotion", onMotion); hold.listening = false; }
+  }
+  /* degrees clockwise to apply to a portrait frame */
+  function captureTurn(v) {
+    var ang = 0;
+    try { ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0; } catch (e) {}
+    ang = ((ang % 360) + 360) % 360;
+    if (v.videoWidth > v.videoHeight) return 0;   // stream already landscape
+    if (ang !== 0) return 0;                      // screen rotated: browser already oriented the frames
+    return hold.cur === "left" ? 270 : hold.cur === "right" ? 90 : hold.cur === "upside" ? 180 : 0;
+  }
+  window.__camHold = function () { return { hold: hold.cur, listening: hold.listening }; }; // harmless debug read
   function openCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast(t("noCamera"), true); return; }
     askPersist();
@@ -564,6 +617,7 @@
     $("cam-strip").innerHTML = ""; renderCamCount();
     $("cam-title").textContent = projectTitle(curProject);
     $("cam").classList.remove("hidden"); document.body.classList.add("cam-open");
+    startHoldWatch();
     navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 4096 }, height: { ideal: 3072 } } })
       .then(function (s) { stream = s; var v = $("cam-video"); v.srcObject = s; return v.play(); })
       .catch(function (e) { toast(t(e && e.name === "NotAllowedError" ? "camDenied" : "camFail"), true); closeCamera(false); });
@@ -574,6 +628,7 @@
   }
   function closeCamera(goProject) {
     stopCamera();
+    stopHoldWatch();
     $("cam").classList.add("hidden"); document.body.classList.remove("cam-open");
     if (goProject && curProject) { renderProject(); show("view-project"); }
     if (pendingUpdate) showUpdateBar();
@@ -592,8 +647,14 @@
     var v = $("cam-video");
     if (!stream || !v.videoWidth) return;
     var sz = S.fitSize(v.videoWidth, v.videoHeight, MAX_SIDE);
-    var c = document.createElement("canvas"); c.width = sz.w; c.height = sz.h;
-    c.getContext("2d").drawImage(v, 0, 0, sz.w, sz.h);
+    var turn = captureTurn(v), swap = turn === 90 || turn === 270;
+    var c = document.createElement("canvas"); c.width = swap ? sz.h : sz.w; c.height = swap ? sz.w : sz.h;
+    var cg = c.getContext("2d");
+    if (turn === 90) { cg.translate(c.width, 0); cg.rotate(Math.PI / 2); }
+    else if (turn === 270) { cg.translate(0, c.height); cg.rotate(-Math.PI / 2); }
+    else if (turn === 180) { cg.translate(c.width, c.height); cg.rotate(Math.PI); }
+    cg.drawImage(v, 0, 0, sz.w, sz.h);
+    sz = { w: c.width, h: c.height };
     var fl = $("cam-flash"); fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
     var p = curProject, nm = nextName(p);
@@ -994,14 +1055,14 @@
     stage.addEventListener("wheel", function (e) { e.preventDefault(); vwZoomAt(vw.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY, false); }, { passive: false });
   })();
 
-  /* Rotate 90° clockwise and save it for good: re-encode as JPEG (quality 0.8, longest side stays <= 2000 px).
+  /* v1.11: Rotate 90° counterclockwise (Victor: one CCW turn fixes a landscape shot) and save it for good: re-encode as JPEG (quality 0.8, longest side stays <= 2000 px).
      Still waiting to upload: replace the phone copy in the queue. Already in Drive: overwrite that same Drive file
      (same id and name) through the script's "replace" action; nothing is trashed. */
   function rotateBlob90(blob) {
     return createImageBitmap(blob, { imageOrientation: "none" }).then(function (bmp) {
       var c = document.createElement("canvas"); c.width = bmp.height; c.height = bmp.width;
       var g = c.getContext("2d");
-      g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(bmp, 0, 0);
+      g.translate(0, c.height); g.rotate(-Math.PI / 2); g.drawImage(bmp, 0, 0);
       if (bmp.close) bmp.close();
       return new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(new Error("rotate-failed")); }, "image/jpeg", JPEG_Q); });
     });
