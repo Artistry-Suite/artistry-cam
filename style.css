@@ -750,3 +750,15 @@ body.light .cam-grid .ph-q.unsaved { color: #7a5410; border-color: #9a6b12; back
 .mk-text-entry .small { width: auto; padding: 0 16px; }
 #mk-note { position: absolute; left: 16px; right: 16px; width: fit-content; margin: 0 auto; bottom: 190px; padding: 10px 16px; border-radius: 12px; background: #1f2a22; color: #fff; border: 1px solid var(--danger); font-size: 15px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 5; }
 #mk-note.show { opacity: 1; }
+
+/* ---------- v1.9: project sync light (dot style from Artistry Launcher status dots) ---------- */
+.proj-sub { display: flex; align-items: center; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; }
+.proj-sync { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.proj-sync .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; background: #8a938c; }
+.proj-sync-t { font-size: 12px; font-weight: 500; color: var(--muted-text); letter-spacing: .01em; }
+.proj-sync.is-synced .status-dot { background: #2ecc71; box-shadow: 0 0 8px rgba(46,204,113,.55); }
+.proj-sync.is-syncing .status-dot { background: #e0b34a; box-shadow: 0 0 8px rgba(224,179,74,.55); animation: sync-pulse 1.1s ease-in-out infinite; }
+.proj-sync.is-unsaved .status-dot { background: #e0b34a; box-shadow: 0 0 8px rgba(224,179,74,.5); }
+.proj-sync.is-error .status-dot { background: #e74c3c; box-shadow: 0 0 8px rgba(231,76,60,.5); }
+@keyframes sync-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.86); } }
+@media (prefers-reduced-motion: reduce) { .proj-sync.is-syncing .status-dot { animation: none; } }

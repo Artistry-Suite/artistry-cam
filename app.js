@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.8 (preview)";
+  var APP_VERSION = "v1.9 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -28,6 +28,10 @@
   var UI = {
     en: {
       home: "Home", hub: "Hub", muteAria: "Mute sounds", unmuteAria: "Turn sounds on",
+      syncSynced: "Synced",
+      syncSyncing: "Syncing",
+      syncUnsaved: "Unsaved",
+      syncError: "Not synced",
       unsavedN: "{n} unsaved",
       unsavedTag: "UNSAVED",
       unsavedTitle: "Unsaved: review it, then tap Save & upload",
@@ -128,6 +132,10 @@
     },
     es: {
       home: "Inicio", hub: "Central", muteAria: "Silenciar sonidos", unmuteAria: "Activar sonidos",
+      syncSynced: "Sincronizado",
+      syncSyncing: "Sincronizando",
+      syncUnsaved: "Sin guardar",
+      syncError: "Sin sincronizar",
       unsavedN: "{n} sin guardar",
       unsavedTag: "SIN GUARDAR",
       unsavedTitle: "Sin guardar: revísela y luego toque Guardar y subir",
@@ -661,6 +669,33 @@
 
   /* ---------------- project view ---------------- */
   var thumbCache = {};
+  /* v1.9: sync light next to the area/date line.
+     Synced: every photo is in Drive. Syncing: saved photos waiting/uploading. Unsaved: photos waiting for Save & upload.
+     Not synced: an upload failed, a photo's phone copy is missing, or saved photos cannot upload (offline / Drive not connected). */
+  function renderSync(p, l, sp, inQueue) {
+    var el = $("proj-sync"); if (!el) return;
+    var n = p.remote ? p.photos.length || p.count : p.photos.length;
+    if (!n) { el.classList.add("hidden"); return; }
+    var state;
+    if (p.remote) state = "synced";
+    else {
+      var mine = l.filter(function (x) { return x.projectId === p.id; });
+      var uns = mine.filter(isUnsavedItem), wait = mine.filter(function (x) { return !isUnsavedItem(x); });
+      var lost = p.photos.filter(function (x) { return !x.driveId && !inQueue[x.id] && String(x.id).indexOf("d-") !== 0; }).length;
+      var failed = wait.some(function (x) { return (x.tries || 0) > 0 && x.lastError; });
+      var notInDrive = p.photos.some(function (x) { return !x.driveId; });
+      if (lost || failed) state = "error";
+      else if (wait.length) state = (!navigator.onLine || !drive.ready()) ? "error" : "syncing";
+      else if (uns.length) state = "unsaved";
+      else if (!notInDrive) state = "synced";
+      else state = "error";
+    }
+    el.classList.remove("hidden", "is-synced", "is-syncing", "is-unsaved", "is-error");
+    el.classList.add("is-" + state);
+    el.setAttribute("data-state", state);
+    var label = t({ synced: "syncSynced", syncing: "syncSyncing", unsaved: "syncUnsaved", error: "syncError" }[state]);
+    $("proj-sync-text").textContent = label;
+  }
   function renderProjectMeta() {
     var p = curProject; if (!p) return;
     queue.list().then(function (l) {
@@ -670,6 +705,7 @@
       var uns = sp.unsaved.filter(function (x) { return x.projectId === p.id; }).length;
       var lost = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && !inQueue[x.id] && String(x.id).indexOf("d-") !== 0; }).length;
       var n = p.remote ? p.count : p.photos.length, bytes = p.remote ? p.bytes : projectBytes(p);
+      renderSync(p, l, sp, inQueue);
       $("proj-meta").textContent = photosText(n) + " · " + S.fmtBytes(bytes) + (uns ? " · " + t("unsavedN", { n: uns }) : "") + (w ? " · " + t("waitingUpload", { n: w }) : "") + (lost ? " · " + t("lostN", { n: lost }) : "") + (p.savedAt || p.remote || uns ? "" : " · " + t("notSaved"));
     });
   }
