@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.11 (preview)";
+  var APP_VERSION = "v1.12 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -308,7 +308,7 @@
   /* ---------------- projects (one per client folder + area) ---------------- */
   function loadProjects() { var l = readJson(PROJECTS_KEY, []); return Array.isArray(l) ? l : []; }
   var projects = loadProjects();
-  function saveProjects() { var ok = writeJson(PROJECTS_KEY, projects); if (!ok) toast(t("saveFail"), true); return ok; }
+  function saveProjects() { var ok = writeJson(PROJECTS_KEY, projects); if (!ok) toast(t("saveFail"), true); mirrorProjects(); return ok; }
   function photoRec(id) {
     for (var i = 0; i < projects.length; i++) { var f = projects[i].photos.filter(function (x) { return x.id === id; })[0]; if (f) return f; }
     return null;
@@ -355,10 +355,65 @@
   /* ---------------- Drive + upload queue ---------------- */
   var drive = D.createDrive(driveConn);
   var paused = false;
+  /* v1.12: mirrors for the service worker's Background Sync uploads (it cannot read localStorage). */
+  var kv = S.kvAdapter("ac-kv");
+  var UPLOAD_LOCK = "artistry-cam-upload";
+  function mirrorConn() {
+    var c = driveConn();
+    return kv.set("drive-conn", { url: c.url, key: c.key }).catch(function () {});
+  }
+  function mirrorProjects() {
+    var slim = projects.map(function (p) {
+      return { id: p.id, folder: p.folder, folderId: p.folderId || "", photos: (p.photos || []).map(function (x) { return { id: x.id, name: x.name, driveId: x.driveId || "", released: !!x.released }; }) };
+    });
+    return kv.set("projects", slim).catch(function () {});
+  }
+  /* Upload receipts left by the service worker: record Drive ids on the projects, then drop the receipts. */
+  function applyReceipts() {
+    return kv.entries("receipt:").then(function (l) {
+      if (!l.length) return 0;
+      var changed = false;
+      l.forEach(function (e) {
+        var rc = e.value; if (!rc) return;
+        var p = findProject(rc.projectId);
+        if (!p) return;
+        if (rc.folderId && !p.folderId) { p.folderId = rc.folderId; changed = true; }
+        var ph = p.photos.filter(function (x) { return x.id === rc.id; })[0] || p.photos.filter(function (x) { return !x.driveId && x.name === rc.name; })[0];
+        if (ph && !ph.driveId) { ph.driveId = rc.fileId; ph.size = rc.size || ph.size; changed = true; }
+        if (ph) p.photos = p.photos.filter(function (x) { return x === ph || !(String(x.id).indexOf("d-") === 0 && x.driveId === rc.fileId); });
+      });
+      if (changed && !writeJson(PROJECTS_KEY, projects)) return 0; // try again next time
+      mirrorProjects();
+      return Promise.all(l.map(function (e) { return kv.del(e.key); })).then(function () { return changed ? l.length : 0; });
+    }).catch(function () { return 0; });
+  }
+  function folderKnown(pid) {
+    var p = findProject(pid);
+    if (p && (p.folderId || p.photos.some(function (x) { return x.driveId; }))) return Promise.resolve(true);
+    return kv.entries("receipt:").then(function (l) { return l.some(function (e) { return e.value && e.value.projectId === pid; }); }, function () { return false; });
+  }
+  function registerBgSync() {
+    try {
+      if (!("serviceWorker" in navigator) || !navigator.serviceWorker.ready) return;
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (reg && "sync" in reg) return reg.sync.register("cam-upload-queue");
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function withUploadLock(fn) {
+    if (navigator.locks && navigator.locks.request) {
+      return navigator.locks.request(UPLOAD_LOCK, { ifAvailable: true }, function (lock) {
+        if (!lock) return { done: 0, failed: 0, locked: true }; // the service worker is uploading; it will tell us
+        return fn();
+      });
+    }
+    return fn();
+  }
   var queue = S.createQueue(S.idbAdapter("ac-queue"), {
     ready: function () { return drive.ready() && !paused; },
     upload: drive.upload
   }, {
+    folderKnown: folderKnown,
     // v1.5: a held (unsaved) photo uploads only after its project's "Save & upload" (released = saved on the phone).
     canUpload: function (it) { var ph = photoRec(it.id); return !!(ph && ph.released); },
     onUploaded: function (it, res) {
@@ -422,7 +477,7 @@
     flushTimer = setTimeout(function () {
       flushTimer = null;
       if (!navigator.onLine || !drive.ready()) return;
-      queue.flush().then(function (r) {
+      applyReceipts().then(function () { return withUploadLock(function () { return queue.flush(); }); }).then(function (r) {
         lastError = r && r.error ? String(r.error.message || r.error) : "";
         if (r && r.done && curProject && !$("view-project").classList.contains("hidden")) renderProject();
         return queue.count();
@@ -430,7 +485,33 @@
     }, ms == null ? 400 : ms);
   }
   window.addEventListener("online", function () { scheduleFlush(0); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) scheduleFlush(0); else stopCamera(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { stopCameraIfHidden(); refreshFromBackground(); } else { stopCamera(); registerBgSync(); } });
+  function stopCameraIfHidden() {}
+  /* v1.12: back in the app (or told by the service worker): record what was uploaded in the background and refresh. */
+  function refreshFromBackground() {
+    return applyReceipts().then(function () {
+      projects = loadProjectsMerged();
+      refreshBadge();
+      if (curProject) { var np = findProject(curProject.id); if (np) curProject = np; }
+      if (curProject && !$("view-project").classList.contains("hidden")) renderProject();
+      if (!$("view-projects").classList.contains("hidden") && typeof renderProjects === "function") renderProjects();
+      scheduleFlush(0);
+      registerBgSync();
+    });
+  }
+  /* Reload the project list from localStorage without losing the current object identity where possible. */
+  function loadProjectsMerged() {
+    var fresh = loadProjects();
+    fresh.forEach(function (fp, i) {
+      var old = projects.filter(function (x) { return x.id === fp.id; })[0];
+      if (old) { Object.keys(old).forEach(function (k) { delete old[k]; }); Object.keys(fp).forEach(function (k) { old[k] = fp[k]; }); fresh[i] = old; }
+    });
+    return fresh;
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) {
+    if (e.data && e.data.type === "upload-progress") refreshFromBackground();
+  });
+  window.addEventListener("pageshow", function () { refreshFromBackground(); });
 
   function askPersist() {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function (p) { if (!p) return navigator.storage.persist(); }).catch(function () {});
@@ -716,6 +797,9 @@
       l.forEach(function (it) { var ph = p.photos.filter(function (x) { return x.id === it.id; })[0]; if (ph) ph.released = true; });
       p.savedAt = new Date().toISOString();
       if (!saveProjects()) { l.forEach(function (it) { var ph = p.photos.filter(function (x) { return x.id === it.id; })[0]; if (ph) delete ph.released; }); return; }
+      // v1.12: also mark the queue copies released (IndexedDB), so a Background Sync upload knows they are saved.
+      var marked = Promise.all(l.map(function (it) { return queue.get(it.id).then(function (q) { if (q && !q.released) { q.released = true; return S.idbAdapter("ac-queue").put(q); } }); })).catch(function () {});
+      marked.then(function () { registerBgSync(); });
       playSound("coin");
       // The unmarked originals are no longer needed once the photos are saved.
       l.forEach(function (it) { origAdapter.del(it.id).catch(function () {}); });
@@ -1315,15 +1399,15 @@
     renderStorage(); renderSettingsSegs();
   }
   $("sheet-save").addEventListener("click", function () {
-    writeJson(SUITE_CONN_KEY, { url: $("sheet-url").value.trim(), key: $("sheet-key").value.trim() });
+    writeJson(SUITE_CONN_KEY, { url: $("sheet-url").value.trim(), key: $("sheet-key").value.trim() }); mirrorConn();
     toast(t("sheetSaved")); renderSettings();
   });
   $("sheet-test").addEventListener("click", function () {
-    writeJson(SUITE_CONN_KEY, { url: $("sheet-url").value.trim(), key: $("sheet-key").value.trim() });
+    writeJson(SUITE_CONN_KEY, { url: $("sheet-url").value.trim(), key: $("sheet-key").value.trim() }); mirrorConn();
     sheetRequest("ping").then(function () { toast(t("sheetOk")); }, function (e) { toast(t("sheetLabel") + ": " + t(e.message === "unauthorized" ? "wrongKey" : "couldNotConnect"), true); });
   });
   $("drive-test").addEventListener("click", function () {
-    writeJson(DRIVE_KEY, { url: $("drive-url").value.trim(), key: $("drive-key").value.trim() });
+    writeJson(DRIVE_KEY, { url: $("drive-url").value.trim(), key: $("drive-key").value.trim() }); mirrorConn();
     renderSettings(); refreshBadge();
     if (!drive.ready()) { toast(t("driveNeedUrl"), true); return; }
     drive.ping().then(function () { toast(t("driveOk")); scheduleFlush(0); }, function (e) { toast(t("driveLabel") + ": " + t(e.message === "unauthorized" ? "wrongKey" : "couldNotConnect"), true); });
@@ -1378,7 +1462,9 @@
 
   /* ---------------- start ---------------- */
   $("start-version").textContent = APP_VERSION;
-  applyTheme(); applyLanguage(); updateMuteUi(); renderExportSeg(); askPersist(); refreshBadge(); scheduleFlush(1000);
+  applyTheme(); applyLanguage(); updateMuteUi(); renderExportSeg(); askPersist(); refreshBadge();
+  mirrorConn(); mirrorProjects();
+  applyReceipts().then(function (n) { if (n) refreshFromBackground(); scheduleFlush(1000); registerBgSync(); });
 
   /* ---------------- markup editor (v1.5) ---------------- */
   var MK_COLORS = [["red", "#e53935"], ["yellow", "#ffeb3b"], ["white", "#ffffff"], ["black", "#111111"], ["gold", "#d4a843"], ["green", "#4f9a5b"], ["blue", "#1e6bff"]];

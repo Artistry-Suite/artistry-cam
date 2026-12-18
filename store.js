@@ -34,6 +34,47 @@
     };
   }
 
+  /* v1.12: small key/value store in its own database ("ac-kv"), readable by the service worker
+     (which cannot read localStorage). Holds the Drive connection mirror, a mirror of the project list
+     and upload receipts written by the service worker until the page records them. */
+  function kvAdapter(dbName) {
+    var dbp = null;
+    function db() {
+      if (!dbp) dbp = new Promise(function (res, rej) {
+        var r = indexedDB.open(dbName || "ac-kv", 1);
+        r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains("kv")) r.result.createObjectStore("kv"); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { dbp = null; rej(r.error); };
+      });
+      return dbp;
+    }
+    function tx(mode, fn) {
+      return db().then(function (d) {
+        return new Promise(function (res, rej) {
+          var t = d.transaction("kv", mode), out, req = fn(t.objectStore("kv"));
+          if (req) req.onsuccess = function () { out = req.result; };
+          t.oncomplete = function () { res(out); };
+          t.onerror = function () { rej(t.error); };
+          t.onabort = function () { rej(t.error || new Error("aborted")); };
+        });
+      });
+    }
+    return {
+      get: function (k) { return tx("readonly", function (s) { return s.get(k); }); },
+      set: function (k, v) { return tx("readwrite", function (s) { return s.put(v, k); }); },
+      del: function (k) { return tx("readwrite", function (s) { return s.delete(k); }); },
+      entries: function (prefix) {
+        return db().then(function (d) {
+          return new Promise(function (res, rej) {
+            var out = [], s = d.transaction("kv", "readonly").objectStore("kv"), req = s.openCursor();
+            req.onsuccess = function () { var c = req.result; if (!c) return res(out); if (!prefix || String(c.key).indexOf(prefix) === 0) out.push({ key: c.key, value: c.value }); c.continue(); };
+            req.onerror = function () { rej(req.error); };
+          });
+        });
+      }
+    };
+  }
+
   function memAdapter() {
     var m = new Map();
     return {
@@ -63,20 +104,31 @@
     }
     function list() { return adapter.all().then(function (l) { return l.sort(function (a, b) { return a.seq - b.seq; }); }); }
     function count() { return adapter.all().then(function (l) { return l.length; }); }
+    /* v1.12: uploads up to 3 photos at a time. A project whose Drive folder is not known yet
+       (no folderId recorded and nothing uploaded yet) sends its FIRST photo alone, so the folder is
+       created exactly once; after that its photos join the parallel pool.
+       hooks.folderKnown(projectId, item) -> Promise<bool> tells whether the folder already exists. */
+    var CONC = 3;
     function flush() {
       if (running) return running;
       running = (async function () {
-        var done = 0, failed = 0, error = null;
+        var done = 0, failed = 0, error = null, connFail = false;
         if (!drive.ready()) return { done: 0, failed: 0, skipped: true };
-        var items = await list();
-        for (var i = 0; i < items.length; i++) {
-          var it = items[i];
-          // v1.5: photos waiting for review stay on the phone until the project's "Save & upload" releases them.
-          if (it.hold && !(hooks.canUpload && hooks.canUpload(it))) continue;
-          // Skip items deleted while this run was going (e.g. project deleted).
+        var items = (await list()).filter(function (it) { return !(it.hold && !(hooks.canUpload && hooks.canUpload(it))); });
+        var byProj = {}, order = [];
+        items.forEach(function (it) { var k = it.projectId || ("f:" + it.folder); if (!byProj[k]) { byProj[k] = []; order.push(k); } byProj[k].push(it); });
+        var known = {};
+        for (var oi = 0; oi < order.length; oi++) {
+          var k0 = order[oi];
+          known[k0] = hooks.folderKnown ? !!(await hooks.folderKnown(byProj[k0][0].projectId, byProj[k0][0])) : true;
+        }
+        async function one(it) {
           var still = await adapter.get(it.id);
-          if (!still) continue;
+          if (!still) return true;
+          it = still;
+          if (it.hold && !(hooks.canUpload && hooks.canUpload(it))) return true;
           try {
+            if (!it.blob) { var me = new Error("missing-blob"); me.permanent = true; throw me; }
             var res = await drive.upload({ path: it.path, folder: it.folder, name: it.name, mime: it.mime || "image/jpeg", blob: it.blob, area: it.area || "", taken: it.taken });
             if (!res || !res.fileId) throw new Error("no-confirmation");
             // Record the Drive id on the project first. The phone copy is removed only once that is saved,
@@ -86,17 +138,39 @@
             await adapter.del(it.id); // only now: Drive confirmed the file and the project remembers its id
             done++;
             changed();
+            if (hooks.onProgress) try { hooks.onProgress(it, res); } catch (e) {}
+            return true;
           } catch (e) {
             failed++; error = e;
             it.tries = (it.tries || 0) + 1; it.lastError = String(e && e.message || e); it.lastTry = new Date().toISOString();
             if (await adapter.get(it.id)) await adapter.put(it); // kept on the phone for the next try
-            // Keep going with the other photos: one photo that fails must not hold up the ones behind it.
-            // Only a connection-level failure stops this run (no point trying the rest while offline).
-            if (!isItemError(e)) break; // the app retries later (online event / timer)
+            if (!isItemError(e)) connFail = true; // connection-level failure: stop this run
+            return false;
           }
         }
+        // 1) first photo alone for each project whose folder is not known yet
+        for (var pi = 0; pi < order.length && !connFail; pi++) {
+          var k1 = order[pi];
+          if (known[k1] || !byProj[k1].length) continue;
+          var first = byProj[k1].shift();
+          if (await one(first)) known[k1] = true;
+        }
+        // 2) the rest, up to CONC at a time (a project whose first photo failed keeps waiting)
+        var pool = [];
+        order.forEach(function (k) { if (known[k]) pool = pool.concat(byProj[k]); });
+        var idx = 0, active = 0;
+        await new Promise(function (finish) {
+          function next() {
+            if ((idx >= pool.length || connFail) && active === 0) return finish();
+            while (!connFail && active < CONC && idx < pool.length) {
+              active++;
+              one(pool[idx++]).then(function () { active--; next(); }, function () { active--; next(); });
+            }
+          }
+          next();
+        });
         changed();
-        return { done: done, failed: failed, error: error };
+        return { done: done, failed: failed, error: error, connFail: connFail };
       })().finally(function () { running = null; });
       return running;
     }
@@ -164,7 +238,7 @@
     return (b / 1073741824).toFixed(2) + " GB";
   }
 
-  var api = { idbAdapter: idbAdapter, memAdapter: memAdapter, createQueue: createQueue, clean: clean, folderName: folderName, photoName: photoName, fitSize: fitSize, fmtBytes: fmtBytes, stamp: stamp, ymd: ymd, projectFolderName: projectFolderName, uniqueName: uniqueName, parseProjectFolder: parseProjectFolder };
+  var api = { idbAdapter: idbAdapter, kvAdapter: kvAdapter, memAdapter: memAdapter, createQueue: createQueue, clean: clean, folderName: folderName, photoName: photoName, fitSize: fitSize, fmtBytes: fmtBytes, stamp: stamp, ymd: ymd, projectFolderName: projectFolderName, uniqueName: uniqueName, parseProjectFolder: parseProjectFolder };
   root.CamStore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : this);
