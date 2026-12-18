@@ -64,7 +64,7 @@ self.addEventListener("sync", function (event) {
 self.addEventListener("message", function (event) {
   if (event.data && event.data.type === "cam-drain") event.waitUntil(bgWithLock());
 });
-const CACHE = "artistry-cam-v1-12";
+const CACHE = "artistry-cam-v1-13";
 const ASSETS = [
   "./", "./index.html", "./style.css", "./app.js", "./store.js", "./drive.js", "./campdf.js", "./manifest.webmanifest", "./favicon.ico",
   "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-192-maskable.png", "./icons/icon-512-maskable.png", "./icons/apple-touch-icon.png",

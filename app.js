@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.12 (preview)";
+  var APP_VERSION = "v1.13 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -37,7 +37,7 @@
       unsavedTitle: "Unsaved: review it, then tap Save & upload",
       reviewN: "Review ({n})",
       reviewToast: "{n} new photos ready to review. They upload when you tap Save & upload.",
-      saveUploadN: "Save & upload ({n})",
+      saveUploadN: "Save & upload ({n})", saveUpload: "Save & upload",
       reviewHint: "{n} unsaved. Rotate, zoom or mark up, then tap Save & upload.",
       savedUploading: "Saved · uploading {n}…",
       savedOffline: "Saved · {n} will upload when you are online",
@@ -141,7 +141,7 @@
       unsavedTitle: "Sin guardar: revísela y luego toque Guardar y subir",
       reviewN: "Revisar ({n})",
       reviewToast: "{n} fotos nuevas listas para revisar. Se suben cuando toque Guardar y subir.",
-      saveUploadN: "Guardar y subir ({n})",
+      saveUploadN: "Guardar y subir ({n})", saveUpload: "Guardar y subir",
       reviewHint: "{n} sin guardar. Gire, acerque o marque, y luego toque Guardar y subir.",
       savedUploading: "Guardado · subiendo {n}…",
       savedOffline: "Guardado · {n} se subirán cuando haya conexión",
@@ -782,11 +782,20 @@
   }
   function renderReviewBar() {
     var p = curProject, bar = $("review-bar"); if (!bar) return;
-    if (!p || p.remote) { bar.classList.add("hidden"); return; }
+    if (!p) { bar.classList.add("hidden"); return; }
+    // v1.13: the card stays visible. Nothing to save (or a Drive-only project): calm card, muted disabled button.
+    function idle() {
+      bar.classList.remove("hidden"); bar.classList.add("is-idle");
+      var b = $("review-save"); b.disabled = true; b.classList.add("is-muted");
+      b.textContent = t("saveUpload");
+    }
+    if (p.remote) { idle(); return; }
     unsavedOf(p).then(function (l) {
       if (curProject !== p) return;
-      bar.classList.toggle("hidden", !l.length);
-      $("review-save").textContent = t("saveUploadN", { n: l.length });
+      if (!l.length) { idle(); return; }
+      bar.classList.remove("hidden", "is-idle");
+      var b = $("review-save"); b.disabled = false; b.classList.remove("is-muted");
+      b.textContent = t("saveUploadN", { n: l.length });
       $("review-text").textContent = t("reviewHint", { n: l.length });
     });
   }
@@ -820,7 +829,7 @@
   function renderSync(p, l, sp, inQueue) {
     var el = $("proj-sync"); if (!el) return;
     var n = p.remote ? p.photos.length || p.count : p.photos.length;
-    if (!n) { el.classList.add("hidden"); return; }
+    if (!n) { el.classList.add("hidden"); var e2 = $("review-sync"); if (e2) e2.classList.add("hidden"); return; }
     var state;
     if (p.remote) state = "synced";
     else {
@@ -840,6 +849,13 @@
     el.setAttribute("data-state", state);
     var label = t({ synced: "syncSynced", syncing: "syncSyncing", unsaved: "syncUnsaved", error: "syncError" }[state]);
     $("proj-sync-text").textContent = label;
+    // v1.13: same light centered under the bottom Save & upload button
+    var el2 = $("review-sync");
+    if (el2) {
+      el2.className = "proj-sync review-sync is-" + state;
+      el2.setAttribute("data-state", state);
+      $("review-sync-text").textContent = label;
+    }
   }
   function renderProjectMeta() {
     var p = curProject; if (!p) return;
