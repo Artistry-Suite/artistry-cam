@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.7 (preview)";
+  var APP_VERSION = "v1.8 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad

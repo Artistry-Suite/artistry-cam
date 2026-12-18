@@ -713,7 +713,7 @@ body.cam-open { overflow: hidden; }
 
 /* ---------- v1.5: review before upload ---------- */
 #confirm { z-index: 600; }
-.review-bar { margin: 12px 0 4px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--gold); background: rgba(232,195,122,.10); }
+.review-bar { margin: 12px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--gold); background: rgba(232,195,122,.10); }
 .review-bar .review-text { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--gold); text-align: center; }
 .review-save { width: 100%; font-size: 18px; padding: 14px; }
 .cam-grid .ph-q.unsaved { background: transparent; color: var(--gold); border: 1.5px solid var(--gold); font-size: 10px; padding: 1px 5px; letter-spacing: .02em; }
