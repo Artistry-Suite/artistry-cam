@@ -11,15 +11,23 @@
        <Area> / <Client> - <Street> - <Area> - <YYYY-MM-DD>
      To flip the order later, change drivePath only; the Apps Script takes any path up to 3 folders deep,
      and the project list / delete work from each folder's own id, so they keep working either way. */
-  var AREAS = ["Patio", "Pool Deck", "Walkway", "Driveway", "Extension"];
+  var AREAS = ["Driveway", "Pool Deck", "Walkway", "Patio", "Extension"]; // v1.14: same order as Artistry AR folders
   function drivePath(area, projectFolder) { return [area, projectFolder]; }
-  function isArea(s) { var l = String(s || "").toLowerCase(); return AREAS.some(function (a) { return a.toLowerCase() === l; }); }
+  /* v1.14: plural category names (as Artistry AR shows them) map to the singular Drive folder names. */
+  var PLURAL = { "driveways": "Driveway", "pool decks": "Pool Deck", "walkways": "Walkway", "patios": "Patio", "extensions": "Extension" };
+  function canonArea(s) {
+    var l = String(s || "").trim().toLowerCase();
+    if (PLURAL[l]) return PLURAL[l];
+    for (var i = 0; i < AREAS.length; i++) if (AREAS[i].toLowerCase() === l) return AREAS[i];
+    return "";
+  }
+  function isArea(s) { return !!canonArea(s); }
   /* Turns a Drive path back into { area, folder } whatever order it was made in. */
   function parsePath(path) {
     path = (path || []).slice();
     var area = "", folder = "";
-    if (path.length >= 2 && isArea(path[path.length - 1]) && !isArea(path[0])) { folder = path[0]; area = path[path.length - 1]; }
-    else { folder = path[path.length - 1] || ""; area = path.filter(isArea)[0] || ""; }
+    if (path.length >= 2 && isArea(path[path.length - 1]) && !isArea(path[0])) { folder = path[0]; area = canonArea(path[path.length - 1]); }
+    else { folder = path[path.length - 1] || ""; var fa = path.filter(isArea)[0] || ""; area = canonArea(fa) || fa; }
     return { area: area, folder: folder };
   }
   /* ================================================================== */
@@ -90,7 +98,7 @@
       }
     };
   }
-  var api = { AREAS: AREAS, drivePath: drivePath, parsePath: parsePath, createDrive: createDrive, b64FromBuffer: b64FromBuffer, bufferFromB64: bufferFromB64 };
+  var api = { AREAS: AREAS, canonArea: canonArea, drivePath: drivePath, parsePath: parsePath, createDrive: createDrive, b64FromBuffer: b64FromBuffer, bufferFromB64: bufferFromB64 };
   root.CamDrive = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : this);

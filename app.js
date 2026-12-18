@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.13 (preview)";
+  var APP_VERSION = "v1.14 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -96,7 +96,7 @@
       appearance: "Appearance", dark: "Dark", light: "Light", sound: "Sound", on: "On", off: "Off",
       back: "Back", takePhoto: "Take photo", ok: "OK", cancel: "Cancel", delete: "Delete", startNew: "Start a New Project",
       working: "Working…", updateReady: "New version ready, tap to refresh",
-      a_Patio: "Patio", "a_Pool Deck": "Pool Deck", a_Walkway: "Walkway", a_Driveway: "Driveway", a_Extension: "Extension",
+      a_Patio: "Patio", "a_Pool Deck": "Pool Deck", a_Walkway: "Walkway", a_Driveway: "Driveway", a_Extension: "Extension", f_Driveway: "Driveways", "f_Pool Deck": "Pool Decks", f_Walkway: "Walkways", f_Patio: "Patios", f_Extension: "Extensions", f_Other: "Other", noProjectsIn: "No saved projects in {name} yet.", projectMenu: "Project menu", menuOpen: "Open", exportPdf: "Export PDF", exportJpeg: "Export JPEG",
       noArea: "No area", photo1: "photo", photoN: "photos",
       waitingUpload: "{n} waiting to upload", driveNotConnected: "Drive not connected",
       saveFail: "Could not save on this phone (storage full?)",
@@ -200,7 +200,7 @@
       appearance: "Apariencia", dark: "Oscuro", light: "Claro", sound: "Sonido", on: "Sí", off: "No",
       back: "Atrás", takePhoto: "Tomar foto", ok: "OK", cancel: "Cancelar", delete: "Borrar", startNew: "Empezar un Proyecto Nuevo",
       working: "Trabajando…", updateReady: "Nueva versión lista, toque para actualizar",
-      a_Patio: "Patio", "a_Pool Deck": "Piscina", a_Walkway: "Camino", a_Driveway: "Entrada", a_Extension: "Ampliación",
+      a_Patio: "Patio", "a_Pool Deck": "Piscina", a_Walkway: "Camino", a_Driveway: "Entrada", a_Extension: "Ampliación", f_Driveway: "Entradas", "f_Pool Deck": "Decks de piscina", f_Walkway: "Caminos", f_Patio: "Patios", f_Extension: "Ampliaciones", f_Other: "Otros", noProjectsIn: "Todavía no hay proyectos guardados en {name}.", projectMenu: "Menú del proyecto", menuOpen: "Abrir", exportPdf: "Exportar PDF", exportJpeg: "Exportar JPEG",
       noArea: "Sin área", photo1: "foto", photoN: "fotos",
       waitingUpload: "{n} por subir", driveNotConnected: "Drive no conectado",
       saveFail: "No se pudo guardar en este teléfono (¿almacenamiento lleno?)",
@@ -1351,8 +1351,12 @@
 
   /* ---------------- project list (photo count + size) ---------------- */
   var driveProjects = [], projStatus = "";
-  function renderProjects() {
-    var box = $("proj-list");
+  /* v1.14: Projects screen = Artistry AR style collapsible folders (Driveways, Pool Decks, Walkways, Patios, Extensions). */
+  var FOLDER_AREAS = ["Driveway", "Pool Deck", "Walkway", "Patio", "Extension"];
+  var openFolder = null; // one folder open at a time, like AR
+  function folderLabel(a) { return a === "Other" ? t("f_Other") : t("f_" + a); }
+  function areaKey(a) { return (D.canonArea && D.canonArea(a)) || ""; }
+  function allProjectRows() {
     var known = {};
     var rows = projects.filter(function (p) { return p.photos.length || p.savedAt; }).map(function (p) {
       if (p.folderId) known[p.folderId] = 1; known[p.folder] = 1; return p;
@@ -1361,32 +1365,100 @@
       if (known[r.folderId] || known[D.parsePath(r.path).folder]) return;
       rows.push(remoteRow(r));
     });
-    var filt = $("area-filter").value;
-    if (filt) rows = rows.filter(function (p) { return p.area === filt; });
     rows.sort(function (a, b) { return (a.updated || "") < (b.updated || "") ? 1 : -1; });
-    if (!rows.length) { box.innerHTML = '<p class="empty">' + escapeHtml(t("noProjects")) + '</p>'; return; }
-    box.innerHTML = rows.map(function (p) {
-      var n = p.remote ? p.count : p.photos.length, bytes = p.remote ? p.bytes : projectBytes(p);
-      var local = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && !unsavedBy[x.id]; }).length;
-      var uns = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && unsavedBy[x.id]; }).length;
-      return '<button type="button" class="proj-row" data-proj="' + escapeHtml(p.id) + '"><span class="pr-name">' + escapeHtml(p.client || p.folder) + '</span><span class="pr-area">' + escapeHtml((p.area ? areaLabel(p.area) : "") + (p.created ? " · " + t("started", { date: fmtDate(p.created) }) : "")) + '</span><span class="pr-meta">' +
-        photosText(n) + " · " + S.fmtBytes(bytes) + (uns ? " · " + t("unsavedN", { n: uns }) : "") + (local ? " · " + t("nWaiting", { n: local }) : "") + (p.updated ? " · " + escapeHtml(fmtDate(p.updated)) : "") + "</span></button>";
-    }).join("");
-    box._rows = rows;
+    return rows;
+  }
+  function rowSyncState(p, l, inQueue) {
+    if (p.remote) return "synced";
+    if (!p.photos.length) return "";
+    var mine = l.filter(function (x) { return x.projectId === p.id; });
+    var uns = mine.filter(isUnsavedItem), wait = mine.filter(function (x) { return !isUnsavedItem(x); });
+    var lost = p.photos.filter(function (x) { return !x.driveId && !inQueue[x.id] && String(x.id).indexOf("d-") !== 0; }).length;
+    var failed = wait.some(function (x) { return (x.tries || 0) > 0 && x.lastError; });
+    if (lost || failed) return "error";
+    if (wait.length) return (!navigator.onLine || !drive.ready()) ? "error" : "syncing";
+    if (uns.length) return "unsaved";
+    if (!p.photos.some(function (x) { return !x.driveId; })) return "synced";
+    return "error";
+  }
+  function renderProjects() {
+    var box = $("proj-list");
+    queue.list().then(function (l) {
+      if ($("proj-list") !== box) return;
+      var inQueue = {}; l.forEach(function (x) { inQueue[x.id] = 1; });
+      var rows = allProjectRows();
+      var groups = { Other: [] };
+      FOLDER_AREAS.forEach(function (a) { groups[a] = []; });
+      rows.forEach(function (p) { var k = areaKey(p.area); groups[k || "Other"].push(p); });
+      var cats = FOLDER_AREAS.concat(groups.Other.length ? ["Other"] : []);
+      box.innerHTML = cats.map(function (a) {
+        var list = groups[a], open = openFolder === a, label = folderLabel(a);
+        var body = "";
+        if (open) {
+          body = '<div class="folder-body">' + (list.length ? list.map(function (p) {
+            var n = p.remote ? p.count : p.photos.length, bytes = p.remote ? p.bytes : projectBytes(p);
+            var local = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && !unsavedBy[x.id]; }).length;
+            var uns = p.remote ? 0 : p.photos.filter(function (x) { return !x.driveId && unsavedBy[x.id]; }).length;
+            var st = rowSyncState(p, l, inQueue);
+            var sub = [p.street, p.created ? fmtDate(p.created) : ""].filter(Boolean).join(" · ");
+            return '<div class="proj-row folder-row" data-proj="' + escapeHtml(p.id) + '" role="button" tabindex="0">' +
+              '<span class="fr-main"><span class="pr-name">' + escapeHtml(p.client || p.base || p.folder) + '</span>' +
+              (sub ? '<span class="fr-sub">' + escapeHtml(sub) + '</span>' : "") +
+              '<span class="pr-meta">' + (st ? '<span class="status-dot row-dot is-' + st + '" aria-hidden="true"></span>' : "") +
+              photosText(n) + " · " + S.fmtBytes(bytes) + (uns ? " · " + t("unsavedN", { n: uns }) : "") + (local ? " · " + t("nWaiting", { n: local }) : "") + "</span></span>" +
+              '<span class="fr-menu-wrap"><button type="button" class="fr-menu" data-menu="' + escapeHtml(p.id) + '" aria-label="' + escapeHtml(t("projectMenu")) + '" aria-haspopup="true">⋮</button>' +
+              '<span class="fr-pop hidden" role="menu"><button type="button" role="menuitem" data-act="open">' + escapeHtml(t("menuOpen")) + '</button>' +
+              '<button type="button" role="menuitem" data-act="jpeg">' + escapeHtml(t("exportJpeg")) + '</button>' +
+              '<button type="button" role="menuitem" data-act="pdf">' + escapeHtml(t("exportPdf")) + '</button>' +
+              '<span class="fr-div"></span><button type="button" role="menuitem" class="danger" data-act="delete">' + escapeHtml(t("deleteProject")) + "</button></span></span></div>";
+          }).join("") : '<p class="folder-empty">' + escapeHtml(t("noProjectsIn", { name: label })) + "</p>") + "</div>";
+        }
+        return '<div class="folder' + (open ? " open" : "") + '" data-folder="' + escapeHtml(a) + '">' +
+          '<button type="button" class="folder-head" data-toggle="' + escapeHtml(a) + '" aria-expanded="' + open + '">' +
+          '<span class="folder-chev" aria-hidden="true"></span><span class="folder-title">' + escapeHtml(label) + '</span>' +
+          '<span class="folder-count">' + list.length + "</span></button>" + body + "</div>";
+      }).join("");
+      box._rows = rows;
+    });
+  }
+  function closeMenus() { document.querySelectorAll("#proj-list .fr-pop").forEach(function (m) { m.classList.add("hidden"); }); }
+  function findRow(id) { return ($("proj-list")._rows || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function openProjectRow(p) { curProject = p; renderProject(); renderExportSeg(); show("view-project"); }
+  function exportFromList(p, fmt) {
+    openProjectRow(p);
+    var tries = 0;
+    (function wait() {
+      // Drive-only projects load their photo list first.
+      if (p.remote && !p.photos.length && tries++ < 40) { setTimeout(wait, 250); return; }
+      exportFormat = fmt; settings.exportFormat = fmt; saveSettings(); renderExportSeg();
+      $("export-btn").click();
+    })();
   }
   $("proj-list").addEventListener("click", function (e) {
+    var tg = e.target.closest("[data-toggle]");
+    if (tg) { var a = tg.getAttribute("data-toggle"); openFolder = openFolder === a ? null : a; closeMenus(); renderProjects(); return; }
+    var act = e.target.closest("[data-act]");
+    if (act) {
+      var row = act.closest("[data-proj]"), p = row && findRow(row.getAttribute("data-proj"));
+      closeMenus(); if (!p) return;
+      var a2 = act.getAttribute("data-act");
+      if (a2 === "open") openProjectRow(p);
+      else if (a2 === "pdf" || a2 === "jpeg") exportFromList(p, a2);
+      else if (a2 === "delete") { curProject = p; $("delete-btn").click(); }
+      return;
+    }
+    var mb = e.target.closest("[data-menu]");
+    if (mb) {
+      var pop = mb.parentNode.querySelector(".fr-pop"), wasOpen = !pop.classList.contains("hidden");
+      closeMenus(); pop.classList.toggle("hidden", wasOpen); e.stopPropagation(); return;
+    }
+    if (e.target.closest(".fr-pop")) return;
     var b = e.target.closest("[data-proj]"); if (!b) return;
-    var p = ($("proj-list")._rows || []).filter(function (x) { return x.id === b.getAttribute("data-proj"); })[0]; if (!p) return;
-    curProject = p; renderProject(); renderExportSeg(); show("view-project");
+    var pr = findRow(b.getAttribute("data-proj")); if (!pr) return;
+    openProjectRow(pr);
   });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".fr-menu-wrap")) closeMenus(); });
   $("refresh-projects").addEventListener("click", loadDriveProjects);
-  function renderAreaFilter() {
-    var sel = $("area-filter"), v = sel.value;
-    sel.innerHTML = '<option value="">' + escapeHtml(t("allAreas")) + '</option>' + AREAS.map(function (x) { return '<option value="' + escapeHtml(x) + '">' + escapeHtml(areaLabel(x)) + "</option>"; }).join("");
-    sel.value = v;
-  }
-  renderAreaFilter();
-  $("area-filter").addEventListener("change", renderProjects);
   function loadDriveProjects() {
     if (!drive.ready() || !navigator.onLine) { projStatus = drive.ready() ? "listOffline" : "listNoDrive"; $("proj-status").textContent = t(projStatus); return; }
     projStatus = "checkingDrive"; $("proj-status").textContent = t(projStatus);
@@ -1457,7 +1529,7 @@
   }
   function applyLanguage() {
     applyStaticText();
-    renderAreaFilter();
+    if (!$("view-projects").classList.contains("hidden")) renderProjects();
     if (!$("view-new").classList.contains("hidden")) { renderAreaChips(); updateFolderHint(); if (!$("pick-panel").classList.contains("hidden")) renderPickList(); }
     if (curProject && !$("view-project").classList.contains("hidden")) renderProject();
     if (!$("view-projects").classList.contains("hidden")) { renderProjects(); if (projStatus) $("proj-status").textContent = t(projStatus); }
