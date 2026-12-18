@@ -1,7 +1,7 @@
 /* Artistry Cam — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.9 (preview)";
+  var APP_VERSION = "v1.10 (preview)";
   var SETTINGS_KEY = "ac-settings";
   var DRIVE_KEY = "ac-drive";
   var SUITE_CONN_KEY = "artistry-suite-connection"; // shared with Estimates, Route, Site Plan, Launchpad
@@ -112,9 +112,9 @@
       deleteNeedDrive: "Connect Google Drive in Settings to delete uploaded photos",
       confirmDelete: "Delete {title} project, {photos}?", confirmDeleteDrive: " The Drive folder goes to Google Drive's Trash (kept 30 days).",
       deleting: "Deleting…", deleted: "Project deleted", deleteFail: "Could not delete: {err}",
-      fileWillBe: "File: {name}", jpegWillBe: "JPEG files: {name} - Photo 01.jpg …",
+      fileWillBe: "File: {name}", jpegWillBe: "File: {name}.jpg (4 photos per page)", jpegWillBePages: "JPEG pages ({n}): {name} - Page 1.jpg … (4 photos per page)", makingJpeg: "Making the JPEG pages…",
       noPhotosExport: "No photos in this project", gettingPhoto: "Getting photo {i} of {n}…", makingPdf: "Making the PDF…",
-      jpegReady: "{n} JPEG files ready", exportFail: "Export failed: {err}", exportNeedDrive: "Connect Google Drive to export uploaded photos",
+      jpegReady: "{n} JPEG pages ready", exportFail: "Export failed: {err}", exportNeedDrive: "Connect Google Drive to export uploaded photos",
       noProjects: "No projects yet. Tap New Photos to start one.", nWaiting: "{n} waiting", allAreas: "All areas",
       listOffline: "Offline: showing projects on this phone.", listNoDrive: "Google Drive not connected: showing projects on this phone.",
       checkingDrive: "Checking Google Drive…", upToDate: "Up to date with Google Drive.", listDriveFail: "Could not reach Google Drive: showing projects on this phone.",
@@ -216,9 +216,9 @@
       deleteNeedDrive: "Conecte Google Drive en Ajustes para borrar las fotos subidas",
       confirmDelete: "¿Borrar el proyecto {title}, {photos}?", confirmDeleteDrive: " La carpeta de Drive va a la Papelera de Google Drive (se guarda 30 días).",
       deleting: "Borrando…", deleted: "Proyecto borrado", deleteFail: "No se pudo borrar: {err}",
-      fileWillBe: "Archivo: {name}", jpegWillBe: "Archivos JPEG: {name} - Photo 01.jpg …",
+      fileWillBe: "Archivo: {name}", jpegWillBe: "Archivo: {name}.jpg (4 fotos por página)", jpegWillBePages: "Páginas JPEG ({n}): {name} - Page 1.jpg … (4 fotos por página)", makingJpeg: "Creando las páginas JPEG…",
       noPhotosExport: "No hay fotos en este proyecto", gettingPhoto: "Obteniendo foto {i} de {n}…", makingPdf: "Creando el PDF…",
-      jpegReady: "{n} archivos JPEG listos", exportFail: "Falló la exportación: {err}", exportNeedDrive: "Conecte Google Drive para exportar las fotos subidas",
+      jpegReady: "{n} páginas JPEG listas", exportFail: "Falló la exportación: {err}", exportNeedDrive: "Conecte Google Drive para exportar las fotos subidas",
       noProjects: "Todavía no hay proyectos. Toque Nuevas Fotos para empezar uno.", nWaiting: "{n} por subir", allAreas: "Todas las áreas",
       listOffline: "Sin conexión: mostrando los proyectos de este teléfono.", listNoDrive: "Google Drive no conectado: mostrando los proyectos de este teléfono.",
       checkingDrive: "Revisando Google Drive…", upToDate: "Al día con Google Drive.", listDriveFail: "No se pudo conectar con Google Drive: mostrando los proyectos de este teléfono.",
@@ -1124,7 +1124,10 @@
   function renderExportSeg() {
     document.querySelectorAll("[data-export]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-value") === exportFormat); });
     var base = exportBase(curProject);
-    $("export-name").textContent = curProject ? (exportFormat === "pdf" ? t("fileWillBe", { name: base + ".pdf" }) : t("jpegWillBe", { name: base })) : "";
+    var nPh = curProject ? (curProject.remote ? (curProject.photos.length || curProject.count || 0) : curProject.photos.length) : 0;
+    var pages = Math.max(1, Math.ceil(nPh / 4));
+    $("export-name").textContent = !curProject ? "" : exportFormat === "pdf" ? t("fileWillBe", { name: base + ".pdf" })
+      : pages > 1 ? t("jpegWillBePages", { name: base, n: pages }) : t("jpegWillBe", { name: base });
   }
   document.querySelectorAll("[data-export]").forEach(function (b) {
     b.addEventListener("click", function () { exportFormat = b.getAttribute("data-value"); settings.exportFormat = exportFormat; saveSettings(); renderExportSeg(); });
@@ -1141,15 +1144,22 @@
       blobs.push(await photoBlob(list[i]));
     }
     var base = exportBase(p);
+    var dates = list.map(function (x) { return fmtDate(x.taken, true); }).filter(Boolean);
+    var date = dates[0] === dates[dates.length - 1] ? dates[0] : dates[0] + " – " + dates[dates.length - 1];
+    var client = (p.client || p.base || p.folder) + (p.area ? "  ·  " + p.area : "");
     if (exportFormat === "jpeg") {
-      return blobs.map(function (b, i) { return new File([b], base + " - Photo " + (i < 9 ? "0" : "") + (i + 1) + ".jpg", { type: "image/jpeg" }); });
+      // v1.10: JPEG export = 4 photos per page sheets, same layout as the PDF.
+      busy(t("makingJpeg"));
+      var jp = [];
+      for (var q = 0; q < blobs.length; q++) jp.push({ blob: blobs[q], label: (q + 1) + ". " + (p.area || "") + " · " + fmtTime(list[q].taken, true) });
+      var sheets = await window.CamPdf.buildProjectJpegSheets({ client: client, street: p.street, date: date, photos: jp });
+      if (sheets.some(function (b) { return !b; })) throw new Error("jpeg-sheet-failed");
+      return sheets.map(function (b, i) { return new File([b], base + (sheets.length > 1 ? " - Page " + (i + 1) : "") + ".jpg", { type: "image/jpeg" }); });
     }
     busy(t("makingPdf"));
     var photos = [];
     for (var j = 0; j < blobs.length; j++) photos.push({ bytes: new Uint8Array(await blobs[j].arrayBuffer()), label: (j + 1) + ". " + (p.area || "") + " · " + fmtTime(list[j].taken, true) });
-    var dates = list.map(function (x) { return fmtDate(x.taken, true); }).filter(Boolean);
-    var date = dates[0] === dates[dates.length - 1] ? dates[0] : dates[0] + " – " + dates[dates.length - 1];
-    var bytes = await window.CamPdf.buildProjectPdf(window.PDFLib, { title: base, client: (p.client || p.base || p.folder) + (p.area ? "  ·  " + p.area : ""), street: p.street, date: date, photos: photos });
+    var bytes = await window.CamPdf.buildProjectPdf(window.PDFLib, { title: base, client: client, street: p.street, date: date, photos: photos });
     return [new File([bytes], base + ".pdf", { type: "application/pdf" })];
   }
   function canShareFiles(files) { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: files })); } catch (e) { return false; } }
